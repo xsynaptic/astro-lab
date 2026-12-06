@@ -1,5 +1,11 @@
 # @xsynaptic/share-kit
 
+## 0.9.1
+
+### Patch Changes
+
+- Drop the pseudo-elements from the dialog's `box-sizing` reset; `:where()` can't match them, so they never applied.
+
 ## 0.9.0
 
 ### Minor Changes

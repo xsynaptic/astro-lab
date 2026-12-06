@@ -39,7 +39,7 @@ share-kit {
 }
 
 :is(.share-kit-dialog, .share-kit-qr-dialog) {
-	& :where(*, *::before, *::after) {
+	& :where(*) {
 		box-sizing: border-box;
 	}
 
