@@ -8,7 +8,7 @@ pagefind-config {
 	display: none;
 }
 
-/* Important so the rules beat the unlayered `all: initial; display: block` in Pagefind's deferred sheet */
+/* Important so the rules beat `all: initial; display: block` in Pagefind's deferred sheet, however the host layers it */
 pagefind-modal {
 	display: contents !important;
 }

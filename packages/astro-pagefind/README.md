@@ -103,15 +103,21 @@ The first `<button>` inside the element is the trigger, and its markup and styli
 @import '@xsynaptic/astro-pagefind/search-toggle.css' layer(components);
 ```
 
-It hides the toggle until it upgrades, and keeps `<pagefind-config>` and `<pagefind-modal>` out of your layout before and after Pagefind's sheet loads. Your own Pagefind stylesheet needs only Pagefind's CSS and your `--pf-*` theme:
+It hides the toggle until it upgrades, and keeps `<pagefind-config>` and `<pagefind-modal>` out of your layout before and after Pagefind's sheet loads. Your own Pagefind stylesheet imports Pagefind's CSS into a layer below your overrides. Unlayered, its `:is(*, #\#)` selectors outrank any override you write at ordinary specificity:
 
 ```css
-@import '@pagefind/component-ui/css/pagefind-component-ui.css';
+@layer theme, base, vendor, components, utilities;
 
-:root {
-	--pf-background: #f4f1ea;
+@import '@pagefind/component-ui/css/pagefind-component-ui.css' layer(vendor);
+
+@layer components {
+	:root {
+		--pf-background: #f4f1ea;
+	}
 }
 ```
+
+Name `vendor` in your main stylesheet's layer statement as well. This sheet loads later, and a layer it names first lands above `utilities`.
 
 ### Search events
 
