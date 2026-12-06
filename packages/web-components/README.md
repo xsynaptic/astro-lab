@@ -1,6 +1,6 @@
 # @xsynaptic/web-components
 
-Small light-DOM custom elements for Astro sites. Each element has its own subpath and registers when you call its `define…()` function. Styling is yours: the elements only set attributes and custom properties.
+Small light-DOM custom elements for Astro sites. Each element has its own subpath and registers when you call its `define…()` function. Styling is yours: the elements only set attributes and custom properties, except `<show-more>`, which ships the CSS its clamp needs.
 
 ```sh
 npm install @xsynaptic/web-components
@@ -106,6 +106,41 @@ Delay the fade on the base rule and clear the delay on `[data-active]`, or it al
 	transition-delay: 0s;
 }
 ```
+
+## `<show-more>`
+
+Clamps content to a set height behind a fade, with a button to show the rest. The button hides when nothing is cut off.
+
+```astro
+<show-more>
+	<div data-show-more-body id="description">
+		…
+	</div>
+	<button aria-controls="description" data-show-more-trigger type="button">
+		<span data-show-more-label="more">Show more</span>
+		<span data-show-more-label="less">Show less</span>
+	</button>
+</show-more>
+
+<script>
+	import { defineShowMore } from '@xsynaptic/web-components/show-more';
+
+	defineShowMore();
+</script>
+```
+
+Import `@xsynaptic/web-components/show-more.css` into one of your layers. Both properties take any length:
+
+```css
+show-more {
+	--show-more-height: 20rem; /* default 12lh */
+	--show-more-fade: 3lh; /* default 4lh */
+}
+```
+
+With `once`, the button expands and leaves, so one label is enough. The element sets `data-state` to `fits` or `expanded`, and fires `show-more:toggle` with `detail.isExpanded`.
+
+If the script fails to load, the content stays clamped. Find-in-page can't scroll to text under the fade.
 
 ## License
 

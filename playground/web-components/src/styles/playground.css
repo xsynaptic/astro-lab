@@ -74,3 +74,43 @@ top-button button {
 path-suggestions:not([data-state='list']) p {
 	display: none;
 }
+
+show-more [data-show-more-trigger] {
+	padding: 0.5rem 1rem;
+	cursor: pointer;
+}
+
+.show-more-filler {
+	block-size: calc(12lh + 0.5lh);
+	background-color: var(--page-accent);
+}
+
+.show-more-gallery {
+	display: grid;
+	grid-template-columns: repeat(3, 1fr);
+	gap: 0.5rem;
+
+	& img {
+		display: block;
+		inline-size: 100%;
+		block-size: auto;
+	}
+}
+
+.show-more-short {
+	--show-more-height: 5lh;
+	--show-more-fade: 2lh;
+}
+
+.show-more-cards {
+	display: grid;
+	grid-template-columns: repeat(3, 1fr);
+	gap: 1rem;
+	align-items: start;
+	font-size: 0.875rem;
+}
+
+show-more img {
+	max-inline-size: 100%;
+	block-size: auto;
+}

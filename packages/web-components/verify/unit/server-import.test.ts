@@ -7,6 +7,7 @@ test('every subpath imports where the DOM is absent, as in Astro frontmatter', a
 		import('../../src/path-suggestions/index.js'),
 		import('../../src/progress-loading/index.js'),
 		import('../../src/progress-reading/index.js'),
+		import('../../src/show-more/index.js'),
 		import('../../src/top-button/index.js'),
 	]);
 
@@ -16,6 +17,7 @@ test('every subpath imports where the DOM is absent, as in Astro frontmatter', a
 		'definePathSuggestions',
 		'defineProgressLoading',
 		'defineProgressReading',
+		'defineShowMore',
 		'defineTopButton',
 	]);
 });

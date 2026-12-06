@@ -435,3 +435,167 @@ test.describe('<path-suggestions>', () => {
 		expect(documents).toEqual(['/secon']);
 	});
 });
+
+test.describe('<show-more>', () => {
+	test.use({ viewport: { height: 800, width: 1024 } });
+
+	test('toggles both ways, and collapsing brings a trigger left above the viewport back into view', async ({
+		page,
+	}) => {
+		await page.goto('/show-more/');
+		await page.evaluate(() => {
+			const toggles: Array<boolean> = [];
+
+			Object.assign(globalThis, { toggles });
+			document.addEventListener('show-more:toggle', (event) => {
+				toggles.push(event.detail.isExpanded);
+			});
+		});
+
+		const host = page.getByTestId('toggle');
+		const more = host.getByRole('button', { name: 'Read more' });
+
+		await expect(more).toHaveAttribute('aria-expanded', 'false');
+		await more.click();
+		await expect(host).toHaveAttribute('data-state', 'expanded');
+
+		const less = host.getByRole('button', { name: 'Show less' });
+
+		await expect(less).toHaveAttribute('aria-expanded', 'true');
+		await less.scrollIntoViewIfNeeded();
+		await less.click();
+
+		await expect(host).not.toHaveAttribute('data-state');
+		await expect(more).toBeInViewport();
+		expect(await page.evaluate(() => (globalThis as { toggles?: Array<boolean> }).toggles)).toEqual(
+			[true, false],
+		);
+	});
+
+	test('once: the trigger leaves and focus lands on the body instead of falling to <body>', async ({
+		page,
+	}) => {
+		await page.goto('/show-more/');
+
+		const host = page.getByTestId('once');
+
+		await host.getByRole('button', { name: 'Read more' }).click();
+
+		await expect(host).toHaveAttribute('data-state', 'expanded');
+		await expect(host.getByRole('button')).toBeHidden();
+		await expect(host.locator('[data-show-more-body]')).toBeFocused();
+	});
+
+	test('no trigger for a body that fits, or that overruns the clamp by less than the trigger', async ({
+		page,
+	}) => {
+		await page.goto('/show-more/');
+
+		for (const id of ['fits', 'near']) {
+			const host = page.getByTestId(id);
+
+			await expect(host).toHaveAttribute('data-state', 'fits');
+			await expect(host.getByRole('button')).toBeHidden();
+		}
+	});
+
+	test('a fitted body collapses when its column narrows and fits again when it widens', async ({
+		page,
+	}) => {
+		await page.goto('/show-more/');
+
+		const host = page.getByTestId('fits');
+
+		await expect(host).toHaveAttribute('data-state', 'fits');
+		await host.evaluate((element) => {
+			element.style.inlineSize = '60px';
+		});
+		await expect(host).not.toHaveAttribute('data-state');
+		await host.evaluate((element) => {
+			element.style.inlineSize = '';
+		});
+		await expect(host).toHaveAttribute('data-state', 'fits');
+	});
+
+	test('the trigger sits at the foot of the clamp even when its font differs from the body', async ({
+		page,
+	}) => {
+		await page.goto('/show-more/');
+
+		const host = page.getByTestId('toggle');
+		const bodyBox = await host.locator('[data-show-more-body]').boundingBox();
+		const triggerBox = await host.locator('[data-show-more-trigger]').boundingBox();
+
+		expect(bodyBox && triggerBox).toBeTruthy();
+
+		if (!bodyBox || !triggerBox) return;
+
+		expect(triggerBox.y + triggerBox.height).toBeCloseTo(bodyBox.y + bodyBox.height - 4, 0);
+	});
+
+	test('a fitted body measures the clamp afresh, so a smaller one arriving with a resize collapses it', async ({
+		page,
+	}) => {
+		await page.goto('/show-more/');
+
+		const host = page.getByTestId('fits');
+
+		await expect(host).toHaveAttribute('data-state', 'fits');
+		await host.evaluate((element) => {
+			element.style.setProperty('--show-more-height', '2lh');
+			element.style.inlineSize = '300px';
+		});
+		await expect(host).not.toHaveAttribute('data-state');
+	});
+
+	test('focusing a link under the fade expands the body, so focus is never out of sight', async ({
+		page,
+	}) => {
+		await page.goto('/show-more/');
+
+		const host = page.getByTestId('toggle');
+
+		await expect(host).not.toHaveAttribute('data-state');
+		await host.getByRole('link', { name: 'Tide tables' }).focus();
+
+		await expect(host).toHaveAttribute('data-state', 'expanded');
+	});
+
+	test('before the script runs, a body shorter than the clamp shows no trigger', async ({
+		page,
+	}) => {
+		await page.route(
+			(url) => /show-more\.m?js$/.test(url.pathname),
+			(route) => route.abort(),
+		);
+		await page.goto('/show-more/');
+
+		expect(await page.evaluate(() => customElements.get('show-more'))).toBeUndefined();
+
+		for (const [id, isClippedOut] of [
+			['fits', true],
+			['toggle', false],
+		] as const) {
+			const host = page.getByTestId(id);
+			const hostBox = await host.boundingBox();
+			const triggerBox = await host.locator('[data-show-more-trigger]').boundingBox();
+
+			expect(triggerBox && hostBox && triggerBox.y >= hostBox.y + hostBox.height).toBe(
+				isClippedOut,
+			);
+		}
+	});
+
+	test.describe('with scripting off', () => {
+		test.use({ javaScriptEnabled: false });
+
+		test('the whole body shows and no trigger, so nothing is out of reach', async ({ page }) => {
+			await page.goto('/show-more/');
+
+			const host = page.getByTestId('toggle');
+
+			await expect(host.locator('[data-show-more-body]')).toHaveCSS('max-block-size', 'none');
+			await expect(host.getByRole('button')).toBeHidden();
+		});
+	});
+});

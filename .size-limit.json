@@ -63,6 +63,17 @@
 		"limit": "675 B"
 	},
 	{
+		"name": "web-components/show-more",
+		"path": "packages/web-components/src/show-more/index.ts",
+		"limit": "800 B"
+	},
+	{
+		"name": "web-components/show-more.css",
+		"path": "packages/web-components/src/show-more/show-more.css",
+		"rolldown": false,
+		"limit": "550 B"
+	},
+	{
 		"name": "web-components/top-button",
 		"path": "packages/web-components/src/top-button/index.ts",
 		"limit": "850 B"

@@ -1,0 +1,74 @@
+/* Registered so `lh` resolves on the host, not against the trigger's own font */
+@property --_show-more-height {
+	syntax: '<length>';
+	inherits: true;
+	initial-value: 0px;
+}
+
+show-more {
+	--_show-more-height: var(--show-more-height, 12lh);
+
+	position: relative;
+	display: block;
+	overflow: clip;
+
+	&[hidden] {
+		display: none;
+	}
+}
+
+show-more > [data-show-more-body] {
+	max-block-size: var(--_show-more-height);
+	overflow: clip;
+	mask-image: linear-gradient(
+		to bottom,
+		#000 calc(var(--_show-more-height) - var(--show-more-fade, 4lh)),
+		transparent calc(var(--_show-more-height) - 1lh)
+	);
+	mask-repeat: no-repeat;
+}
+
+/* Placed from the top so the host's clip hides it under a short body before the script runs */
+/* The extra 4px clears a focus ring the clip would cut */
+show-more [data-show-more-trigger] {
+	position: absolute;
+	inset-block-start: var(--_show-more-height);
+	inset-inline-start: 0;
+	translate: 0 calc(-100% - 4px);
+}
+
+show-more[data-state] {
+	overflow: visible;
+
+	& > [data-show-more-body] {
+		max-block-size: none;
+		mask: none;
+	}
+}
+
+show-more[data-state='expanded'] [data-show-more-trigger] {
+	position: static;
+	translate: none;
+}
+
+show-more[data-state='fits'] [data-show-more-trigger],
+show-more[once][data-state='expanded'] [data-show-more-trigger],
+show-more:not([data-state='expanded']) [data-show-more-label='less'],
+show-more[data-state='expanded'] [data-show-more-label='more'] {
+	display: none;
+}
+
+@media (scripting: none) {
+	show-more {
+		overflow: visible;
+	}
+
+	show-more > [data-show-more-body] {
+		max-block-size: none;
+		mask: none;
+	}
+
+	show-more [data-show-more-trigger] {
+		display: none;
+	}
+}

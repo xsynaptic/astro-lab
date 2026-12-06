@@ -1,0 +1,168 @@
+---
+import '@xsynaptic/web-components/show-more.css';
+
+import BaseLayout from '../layouts/base-layout.astro';
+
+const paragraphs = Array.from(
+	{ length: 30 },
+	(_value, index) =>
+		`Entry ${String(index + 1)}. Wind from the northwest, steady through the night. The glass fell a little before dawn and the swell built against the outer rocks.`,
+);
+
+const swatches = ['#0369a1', '#b45309', '#15803d', '#7c3aed', '#be123c', '#0f766e'];
+
+function getSwatchUrl(colour: string) {
+	const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 3"><rect width="4" height="3" fill="${colour}"/></svg>`;
+
+	return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+}
+
+const cards = [
+	{ id: 'card-short', paragraphs: paragraphs.slice(0, 1) },
+	{ id: 'card-medium', paragraphs: paragraphs.slice(0, 3) },
+	{ id: 'card-long', paragraphs: paragraphs.slice(0, 6) },
+];
+---
+
+<BaseLayout title="Show more">
+	<h1>Show more</h1>
+	<section>
+		<h2>Toggle</h2>
+		<show-more data-testid="toggle">
+			<div data-show-more-body id="show-more-toggle">
+				{paragraphs.map((paragraph) => (
+					<p>{paragraph}</p>
+				))}
+				<p>
+					<a href="#tide-tables">Tide tables</a>
+				</p>
+			</div>
+			<button aria-controls="show-more-toggle" data-show-more-trigger type="button">
+				<span data-show-more-label="more">Read more</span>
+				<span data-show-more-label="less">Show less</span>
+			</button>
+		</show-more>
+	</section>
+	<section>
+		<h2>Once</h2>
+		<show-more data-testid="once" once>
+			<div data-show-more-body id="show-more-once">
+				{paragraphs.slice(0, 8).map((paragraph) => (
+					<p>{paragraph}</p>
+				))}
+			</div>
+			<button aria-controls="show-more-once" data-show-more-trigger type="button">
+				Read more
+			</button>
+		</show-more>
+	</section>
+	<section>
+		<h2>Fits</h2>
+		<show-more data-testid="fits">
+			<div data-show-more-body id="show-more-fits">
+				<p>{paragraphs[0]}</p>
+			</div>
+			<button aria-controls="show-more-fits" data-show-more-trigger type="button">
+				Read more
+			</button>
+		</show-more>
+	</section>
+	<section>
+		<h2>Past the clamp by half a line</h2>
+		<show-more data-testid="near">
+			<div data-show-more-body id="show-more-near">
+				<div class="show-more-filler"></div>
+			</div>
+			<button aria-controls="show-more-near" data-show-more-trigger type="button">
+				Read more
+			</button>
+		</show-more>
+	</section>
+	<section>
+		<h2>Mixed content</h2>
+		<show-more>
+			<div data-show-more-body id="show-more-mixed">
+				<h3>Harbour log</h3>
+				<p>{paragraphs[0]}</p>
+				<ul>
+					<li>Northwest swell, two metres</li>
+					<li>Glass falling slowly</li>
+					<li>Outer moorings holding</li>
+				</ul>
+				<img alt="" height="300" src={getSwatchUrl('#0369a1')} width="400" />
+				<blockquote>The swell built against the outer rocks.</blockquote>
+				<pre><code>{'tide: 2.4m\nwind: NW 18kn\nswell: 2m @ 11s'}</code></pre>
+				<table>
+					<tr>
+						<th>Hour</th>
+						<th>Wind</th>
+					</tr>
+					<tr>
+						<td>04:00</td>
+						<td>NW 18</td>
+					</tr>
+					<tr>
+						<td>08:00</td>
+						<td>NW 22</td>
+					</tr>
+				</table>
+				<p>{paragraphs[1]}</p>
+			</div>
+			<button aria-controls="show-more-mixed" data-show-more-trigger type="button">
+				<span data-show-more-label="more">Read more</span>
+				<span data-show-more-label="less">Show less</span>
+			</button>
+		</show-more>
+	</section>
+	<section>
+		<h2>Image gallery</h2>
+		<show-more>
+			<div class="show-more-gallery" data-show-more-body id="show-more-gallery">
+				{[...swatches, ...swatches].map((colour) => (
+					<img alt="" height="300" src={getSwatchUrl(colour)} width="400" />
+				))}
+			</div>
+			<button aria-controls="show-more-gallery" data-show-more-trigger type="button">
+				<span data-show-more-label="more">Show all photos</span>
+				<span data-show-more-label="less">Show fewer</span>
+			</button>
+		</show-more>
+	</section>
+	<section>
+		<h2>Short clamp</h2>
+		<show-more class="show-more-short">
+			<div data-show-more-body id="show-more-short">
+				{paragraphs.slice(0, 4).map((paragraph) => (
+					<p>{paragraph}</p>
+				))}
+			</div>
+			<button aria-controls="show-more-short" data-show-more-trigger type="button">
+				<span data-show-more-label="more">Read more</span>
+				<span data-show-more-label="less">Show less</span>
+			</button>
+		</show-more>
+	</section>
+	<section>
+		<h2>Cards</h2>
+		<div class="show-more-cards">
+			{cards.map((card) => (
+				<show-more class="show-more-short">
+					<div data-show-more-body id={card.id}>
+						{card.paragraphs.map((paragraph) => (
+							<p>{paragraph}</p>
+						))}
+					</div>
+					<button aria-controls={card.id} data-show-more-trigger type="button">
+						<span data-show-more-label="more">More</span>
+						<span data-show-more-label="less">Less</span>
+					</button>
+				</show-more>
+			))}
+		</div>
+	</section>
+	<script>
+		import { defineShowMore } from '@xsynaptic/web-components/show-more';
+
+		defineShowMore();
+	</script>
+</BaseLayout>

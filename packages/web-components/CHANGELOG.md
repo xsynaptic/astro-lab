@@ -1,5 +1,11 @@
 # @xsynaptic/web-components
 
+## 0.2.0
+
+### Minor Changes
+
+- Add `<show-more>`, which clamps long content behind a fade with a button to show the rest, and its `show-more.css` stylesheet
+
 ## 0.1.1
 
 ### Patch Changes

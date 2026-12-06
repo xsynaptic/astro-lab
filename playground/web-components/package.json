@@ -10,6 +10,6 @@
 	},
 	"dependencies": {
 		"@xsynaptic/web-components": "*",
-		"astro": "^7.4.13"
+		"astro": "^7.4.14"
 	}
 }
