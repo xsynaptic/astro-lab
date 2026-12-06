@@ -52,8 +52,8 @@
 	},
 	"devDependencies": {
 		"@csstools/css-tokenizer": "^4.0.3",
-		"@playwright/test": "^1.65.1",
-		"astro": "^7.4.13",
-		"vite": "^8.3.8"
+		"@playwright/test": "^1.65.2",
+		"astro": "^7.4.14",
+		"vite": "^8.4.1"
 	}
 }

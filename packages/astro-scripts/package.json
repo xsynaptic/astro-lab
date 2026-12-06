@@ -60,9 +60,9 @@
 	},
 	"devDependencies": {
 		"@types/node": "^24.19.4",
-		"astro": "^7.4.13",
+		"astro": "^7.4.14",
 		"satteri": "^0.11.7",
-		"vite": "^8.3.8",
+		"vite": "^8.4.1",
 		"zx": "^8.8.5"
 	}
 }

@@ -50,6 +50,6 @@
 	},
 	"devDependencies": {
 		"@types/node": "^24.19.4",
-		"astro": "^7.4.13"
+		"astro": "^7.4.14"
 	}
 }

@@ -11,8 +11,8 @@
 	},
 	"dependencies": {
 		"@xsynaptic/astro-image-loader": "*",
-		"astro": "^7.4.13",
+		"astro": "^7.4.14",
 		"exiftool-vendored": "^39.4.0",
-		"sharp": "^0.35.5"
+		"sharp": "^0.35.6"
 	}
 }
