@@ -1,5 +1,15 @@
 # @xsynaptic/stylelint-config
 
+## 2.0.0
+
+### Major Changes
+
+- Bump `stylelint-config-standard` to 41.1.0, which requires `stylelint` 18.
+
+### Patch Changes
+
+- Stop `declaration-property-value-no-unknown` flagging values that call Tailwind functions such as `--spacing()`.
+
 ## 1.1.8
 
 ### Patch Changes

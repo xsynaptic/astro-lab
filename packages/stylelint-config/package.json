@@ -1,6 +1,6 @@
 {
 	"name": "@xsynaptic/stylelint-config",
-	"version": "1.1.8",
+	"version": "2.0.0",
 	"description": "A shared Stylelint config for Astro projects using Tailwind CSS v4",
 	"type": "module",
 	"license": "MIT",
@@ -37,13 +37,14 @@
 		"dev": "tsdown --watch"
 	},
 	"peerDependencies": {
-		"stylelint": "^17.0.0"
+		"stylelint": "^18.0.0"
 	},
 	"dependencies": {
-		"@double-great/stylelint-a11y": "^3.8.3",
+		"@double-great/stylelint-a11y": "^3.8.4",
 		"postcss-html": "^2.0.1",
-		"stylelint-config-recess-order": "^7.10.1",
-		"stylelint-config-standard": "^40.0.0",
+		"stylelint-config-recess-order": "^7.10.2",
+		"stylelint-config-standard": "^41.1.0",
+		"stylelint-order": "^9.0.0",
 		"stylelint-plugin-defensive-css": "^2.10.0"
 	}
 }

@@ -19,6 +19,9 @@ const atRules = {
 // Ignored by name so function-no-unknown accepts them
 const ignoreFunctions = ['theme', '--alpha', '--spacing', '--value', '--modifier', '--default'];
 
+// Tailwind compiles these calls away, so their values never parse as CSS
+const tailwindFunctionCall = new RegExp(String.raw`(^|[^\w-])(${ignoreFunctions.join('|')})\(`);
+
 // Kebab-case, plus the paired modifier (`--text-2xl--line-height`) and the namespace reset (`--color-*`)
 const customPropertyPattern = String.raw`^(\*|[a-z][a-z0-9]*(-[a-z0-9]+)*(-\*)?(--[a-z][a-z0-9]*(-[a-z0-9]+)*)?)$`;
 
@@ -26,6 +29,10 @@ export const tailwind = {
 	languageOptions: { syntax: { atRules } },
 	rules: {
 		'custom-property-pattern': customPropertyPattern,
+		'declaration-property-value-no-unknown': [
+			true,
+			{ ignoreProperties: { '/.+/': [tailwindFunctionCall] } },
+		],
 		'function-no-unknown': [true, { ignoreFunctions }],
 		// `@utility` and `@custom-variant` compile down to a rule, so a top-level `&` resolves
 		'nesting-selector-no-missing-scoping-root': [
