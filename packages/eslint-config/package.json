@@ -1,6 +1,6 @@
 {
 	"name": "@xsynaptic/eslint-config",
-	"version": "6.10.1",
+	"version": "6.10.2",
 	"description": "An ESLint flat-config factory for TypeScript projects",
 	"type": "module",
 	"license": "MIT",
@@ -46,5 +46,13 @@
 		"eslint-plugin-wc": "^3.1.0",
 		"globals": "^17.15.0",
 		"typescript-eslint": "^8.74.0"
+	},
+	"peerDependencies": {
+		"eslint-plugin-jsx-a11y": "^6.10.2"
+	},
+	"peerDependenciesMeta": {
+		"eslint-plugin-jsx-a11y": {
+			"optional": true
+		}
 	}
 }

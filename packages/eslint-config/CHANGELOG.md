@@ -1,5 +1,11 @@
 # @xsynaptic/eslint-config
 
+## 6.10.2
+
+### Patch Changes
+
+- Declare `eslint-plugin-jsx-a11y` as an optional peer, since `getAstroConfig({ a11y })` loads it from the consuming project.
+
 ## 6.10.1
 
 ### Patch Changes
