@@ -19,9 +19,9 @@ interface RenderInput {
 
 // No slot for an icon that will never come
 function renderDestinationIcon({ icons, isIconsLoading }: RenderInput, name: string) {
-	const path = icons[name];
+	const icon = icons[name];
 
-	return path || isIconsLoading ? createIconSlot(name, path) : undefined;
+	return icon || isIconsLoading ? createIconSlot(name, icon) : undefined;
 }
 
 interface ActionInput {

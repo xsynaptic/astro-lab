@@ -1,11 +1,12 @@
 import type { ShareCapability } from './actions.js';
+import type { ShareKitIcon } from './icons.js';
 import type { ShareKitStrings } from './strings.js';
 import type { ShareKitPayload } from './types.js';
 
 import { createElement, createIconSlot, polyfillLightDismiss } from './dom.js';
 
 interface ShareQrInput {
-	closeIcon: string | undefined;
+	closeIcon: ShareKitIcon | undefined;
 	id: string;
 	signal: AbortSignal;
 	strings: Pick<ShareKitStrings<string>, 'close' | 'qrAlt' | 'qrTitle'>;

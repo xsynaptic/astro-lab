@@ -123,7 +123,7 @@ The dialog downloads the images in `assets` to save, copy or share them, so serv
 
 ## Icons
 
-The package ships no brand icons. Pass the ones you show to `defineShareKit({ icons })` as 24×24 SVG path data, keyed by destination id or by `close`, or pass a function that returns a promise of that map to load them lazily. `shareKitInterfaceIcons` holds the two drawn for this package; without them Close shows `×` and Anywhere shows no icon. For brand marks, [Simple Icons](https://simpleicons.org) has every built-in but LinkedIn.
+The package ships no brand icons. Pass the ones you show to `defineShareKit({ icons })` as 24×24 SVG path data, keyed by destination id or by `close`, or pass a function that returns a promise of that map to load them lazily. A `ShareKitIconShape` takes an icon from another grid, with several paths, or as an outline. `shareKitInterfaceIcons` holds the two drawn for this package; without them Close shows `×` and Anywhere shows no icon. For brand marks, [Simple Icons](https://simpleicons.org) has every built-in but LinkedIn.
 
 ## Styles
 

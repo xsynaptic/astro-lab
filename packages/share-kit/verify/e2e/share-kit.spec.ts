@@ -284,6 +284,24 @@ test('icons from a slow loader patch into the open dialog without moving it', as
 	expect(await Promise.all([dialog.boundingBox(), bluesky.boundingBox()])).toEqual(before);
 });
 
+// Proves nothing unless the playground keeps its Email icon on a grid other than 24
+test('an icon on another grid scales to fill its slot', async ({ page }) => {
+	const dialog = await openSpecimen(page, 'desktop');
+	const email = dialog.getByRole('radio', { name: 'Email' }).locator('svg');
+	const [slot, glyph] = await Promise.all([
+		email.boundingBox(),
+		email.locator('path').boundingBox(),
+	]);
+
+	if (!slot || !glyph) throw new Error('The Email icon did not render');
+
+	expect(glyph.x).toBeGreaterThanOrEqual(slot.x);
+	expect(glyph.y).toBeGreaterThanOrEqual(slot.y);
+	expect(glyph.x + glyph.width).toBeLessThanOrEqual(slot.x + slot.width);
+	expect(glyph.y + glyph.height).toBeLessThanOrEqual(slot.y + slot.height);
+	expect(glyph.width).toBeGreaterThan(slot.width * 0.75);
+});
+
 test('Story drops the text field and copies its tagged link', async ({
 	browserName,
 	context,

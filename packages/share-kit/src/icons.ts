@@ -2,7 +2,38 @@ export const shareKitInterfaceIconNames = ['close'] as const;
 
 export type ShareKitIconName<Id extends string> = (typeof shareKitInterfaceIconNames)[number] | Id;
 
-export type ShareKitIcons<Id extends string> = Partial<Record<ShareKitIconName<Id>, string>>;
+export interface ShareKitIconShape {
+	d: ReadonlyArray<string> | string;
+	fillRule?: 'evenodd' | 'nonzero';
+	strokeWidth?: number;
+	viewBox?: string;
+}
+
+export type ShareKitIcon = ShareKitIconShape | string;
+
+export type ShareKitIcons<Id extends string> = Partial<Record<ShareKitIconName<Id>, ShareKitIcon>>;
+
+export function resolveShareKitIcon(icon: ShareKitIcon) {
+	const shape: ShareKitIconShape = typeof icon === 'string' ? { d: icon } : icon;
+	const { d, fillRule, strokeWidth, viewBox = '0 0 24 24' } = shape;
+	const paths = typeof d === 'string' ? [d] : d;
+
+	if (strokeWidth === undefined) {
+		return { attributes: { fill: 'currentColor', 'fill-rule': fillRule }, paths, viewBox };
+	}
+
+	return {
+		attributes: {
+			fill: 'none',
+			stroke: 'currentColor',
+			'stroke-linecap': 'round',
+			'stroke-linejoin': 'round',
+			'stroke-width': String(strokeWidth),
+		},
+		paths,
+		viewBox,
+	};
+}
 
 export type ShareKitIconsOption<Id extends string> =
 	(() => Promise<ShareKitIcons<Id>>) | ShareKitIcons<Id>;

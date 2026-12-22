@@ -1,3 +1,7 @@
+import type { ShareKitIcon, ShareKitIcons } from './icons.js';
+
+import { resolveShareKitIcon } from './icons.js';
+
 type Child = Node | string | undefined;
 
 type Attributes = Record<string, string | undefined>;
@@ -22,32 +26,40 @@ const svgNamespace = 'http://www.w3.org/2000/svg';
 
 const iconSize = 24;
 
-function createIcon(path: string) {
+function createIcon(icon: ShareKitIcon) {
+	const { attributes, paths, viewBox } = resolveShareKitIcon(icon);
 	const svg = document.createElementNS(svgNamespace, 'svg');
-	const shape = document.createElementNS(svgNamespace, 'path');
 
 	svg.setAttribute('aria-hidden', 'true');
 	svg.setAttribute('height', String(iconSize));
-	svg.setAttribute('viewBox', '0 0 24 24');
+	svg.setAttribute('viewBox', viewBox);
 	svg.setAttribute('width', String(iconSize));
-	shape.setAttribute('d', path);
-	shape.setAttribute('fill', 'currentColor');
-	svg.append(shape);
+
+	for (const [name, value] of Object.entries(attributes)) {
+		if (value !== undefined) svg.setAttribute(name, value);
+	}
+
+	for (const path of paths) {
+		const shape = document.createElementNS(svgNamespace, 'path');
+
+		shape.setAttribute('d', path);
+		svg.append(shape);
+	}
 
 	return svg;
 }
 
-export function createIconSlot(name: string, path: string | undefined, fallback?: string) {
+export function createIconSlot(name: string, icon: ShareKitIcon | undefined, fallback?: string) {
 	return createElement('span', { class: 'share-kit-icon', 'data-share-kit-icon': name }, [
-		path ? createIcon(path) : fallback,
+		icon ? createIcon(icon) : fallback,
 	]);
 }
 
-export function patchIcons(root: Element, icons: Partial<Record<string, string>>) {
+export function patchIcons(root: Element, icons: ShareKitIcons<string>) {
 	for (const slot of root.querySelectorAll<HTMLElement>('[data-share-kit-icon]')) {
-		const path = slot.dataset.shareKitIcon ? icons[slot.dataset.shareKitIcon] : undefined;
+		const icon = slot.dataset.shareKitIcon ? icons[slot.dataset.shareKitIcon] : undefined;
 
-		if (path && !slot.querySelector('svg')) slot.replaceChildren(createIcon(path));
+		if (icon && !slot.querySelector('svg')) slot.replaceChildren(createIcon(icon));
 	}
 }
 

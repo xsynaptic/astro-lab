@@ -1,5 +1,11 @@
 # @xsynaptic/share-kit
 
+## 0.10.0
+
+### Minor Changes
+
+- An icon can be a `ShareKitIconShape` as well as a bare path, to draw it from another grid, with several paths, or as an outline.
+
 ## 0.9.1
 
 ### Patch Changes

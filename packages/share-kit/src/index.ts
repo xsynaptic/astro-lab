@@ -41,7 +41,13 @@ export {
 	shareKitPortraitFormat,
 	shareKitStoryFormat,
 } from './formats.js';
-export type { ShareKitIconName, ShareKitIcons, ShareKitIconsOption } from './icons.js';
+export type {
+	ShareKitIcon,
+	ShareKitIconName,
+	ShareKitIcons,
+	ShareKitIconShape,
+	ShareKitIconsOption,
+} from './icons.js';
 export { shareKitInterfaceIcons } from './icons.js';
 export { serializeShareKitPayload } from './payload.js';
 export type {
