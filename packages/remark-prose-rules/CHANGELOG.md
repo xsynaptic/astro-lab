@@ -1,5 +1,11 @@
 # @xsynaptic/remark-prose-rules
 
+## 0.3.4
+
+### Patch Changes
+
+- Use default parameters for options.
+
 ## 0.3.3
 
 ### Patch Changes

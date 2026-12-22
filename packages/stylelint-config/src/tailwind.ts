@@ -40,7 +40,6 @@ export const tailwind = {
 			{ ignoreAtRules: ['utility', 'custom-variant'] },
 		],
 		// Tailwind entrypoints place @import after @theme/@source
-		// eslint-disable-next-line unicorn/no-null -- Stylelint needs null to turn off an inherited rule
 		'no-invalid-position-at-import-rule': null,
 		// `@utility` takes declarations, so a `@media` nested inside it can hold them too
 		'no-invalid-position-declaration': [true, { ignoreAtRules: ['utility'] }],

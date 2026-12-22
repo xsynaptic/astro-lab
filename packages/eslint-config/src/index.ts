@@ -171,6 +171,8 @@ export function getConfig(
 				'unicorn/no-array-sort': 'off', // Early versions flagged Remeda's R.sort; they no longer do, but enabling it means converting consumers to toSorted() by hand
 				'unicorn/no-asterisk-prefix-in-documentation-comments': 'off', // Strips the leading asterisks from JSDoc blocks
 				'unicorn/no-invalid-argument-count': 'off', // tsc already enforces call arity
+				'unicorn/no-magic-escape-sequences': 'off',
+				'unicorn/no-null': 'off',
 				'unicorn/no-top-level-assignment-in-function': 'off', // Flags the lazy-singleton cache pattern
 				'unicorn/no-unnecessary-array-flat-map': 'off', // Unwraps one arm of the `[value] : []` filter-map idiom
 				'unicorn/number-literal-case': ['error', { hexadecimalValue: 'lowercase' }], // Matches Prettier

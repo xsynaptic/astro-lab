@@ -1,5 +1,11 @@
 # @xsynaptic/eslint-config
 
+## 6.11.0
+
+### Minor Changes
+
+- Bump `eslint-plugin-unicorn` to v81; turn off `no-null` and `no-magic-escape-sequences`.
+
 ## 6.10.2
 
 ### Patch Changes

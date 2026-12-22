@@ -69,9 +69,9 @@
 	},
 	"devDependencies": {
 		"@pagefind/component-ui": "^1.6.0",
-		"@playwright/test": "^1.65.2",
-		"@types/node": "^24.19.4",
-		"astro": "^7.4.14",
+		"@playwright/test": "^1.66.1",
+		"@types/node": "^24.19.5",
+		"astro": "^7.5.2",
 		"pagefind": "^1.6.0"
 	}
 }

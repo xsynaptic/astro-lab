@@ -119,7 +119,6 @@ function openPlaceholderStore(variable: string): PlaceholderStore {
 		},
 		variable,
 		write(key, dataUrl) {
-			// eslint-disable-next-line unicorn/no-null -- node:sqlite binds NULL only from null
 			upsertStatement.run(key, dataUrl ?? null);
 		},
 	};

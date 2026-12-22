@@ -80,7 +80,6 @@ export const extract: ImagorExtractor = (url, options) => {
 	const baseURL = options?.baseURL ?? mount?.baseURL;
 
 	const path = mount?.path ?? normaliseSource(url, baseURL);
-	// eslint-disable-next-line unicorn/no-null -- null signals no match
 	if (path === '') return null;
 
 	const segments = path.split('/');
@@ -166,7 +165,6 @@ export const extract: ImagorExtractor = (url, options) => {
 	if (Object.keys(filters).length > 0) operations.filters = filters;
 
 	const src = decodeSource(segments.slice(index).join('/'));
-	// eslint-disable-next-line unicorn/no-null -- null signals no match
 	if (src === '') return null;
 
 	return {

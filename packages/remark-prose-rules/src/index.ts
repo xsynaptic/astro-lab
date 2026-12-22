@@ -95,8 +95,8 @@ interface ScalarResult {
 	matches: Array<ScalarMatch>;
 }
 
-export function remarkProseRules(options?: RemarkProseRulesOptions): Plugin<[], Root> {
-	const settings = optionsSchema.parse(options ?? {});
+export function remarkProseRules(options: RemarkProseRulesOptions = {}): Plugin<[], Root> {
+	const settings = optionsSchema.parse(options);
 	const buckets = compileBuckets(settings, settings.marks);
 	const rules = orderRules(buckets);
 	const fields = compileFields(settings, buckets);

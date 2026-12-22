@@ -30,14 +30,13 @@ function createProcessor(options: RehypeSanitizeOptions) {
 		.freeze();
 }
 
-function getProcessor(options?: RehypeSanitizeOptions) {
-	const effectiveOptions = options ?? defaultOptions;
-	const cacheKey = hash(effectiveOptions);
+function getProcessor(options: RehypeSanitizeOptions = defaultOptions) {
+	const cacheKey = hash(options);
 
 	let processor = processorCache.get(cacheKey);
 
 	if (!processor) {
-		processor = createProcessor(effectiveOptions);
+		processor = createProcessor(options);
 		processorCache.set(cacheKey, processor);
 	}
 

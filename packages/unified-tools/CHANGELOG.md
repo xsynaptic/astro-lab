@@ -1,5 +1,11 @@
 # @xsynaptic/unified-tools
 
+## 5.1.7
+
+### Patch Changes
+
+- Use default parameters for options.
+
 ## 5.1.6
 
 ### Patch Changes

@@ -1,6 +1,6 @@
 {
 	"name": "@xsynaptic/astro-font-devtools",
-	"version": "1.1.1",
+	"version": "1.1.2",
 	"description": "An Astro dev toolbar plugin for previewing fonts from Google, Fontsource, Bunny, and Fontshare live on your site",
 	"keywords": [
 		"astro",
@@ -44,7 +44,7 @@
 		"test:e2e": "playwright test"
 	},
 	"dependencies": {
-		"unifont": "^1.0.3",
+		"unifont": "^1.1.0",
 		"zod": "^4.6.7"
 	},
 	"peerDependencies": {
@@ -52,8 +52,8 @@
 	},
 	"devDependencies": {
 		"@csstools/css-tokenizer": "^4.0.3",
-		"@playwright/test": "^1.65.2",
-		"astro": "^7.4.14",
-		"vite": "^8.4.1"
+		"@playwright/test": "^1.66.1",
+		"astro": "^7.5.2",
+		"vite": "^8.4.4"
 	}
 }

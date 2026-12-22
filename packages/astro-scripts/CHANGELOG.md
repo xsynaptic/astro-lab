@@ -1,5 +1,11 @@
 # @xsynaptic/astro-scripts
 
+## 0.18.1
+
+### Patch Changes
+
+- Update dependencies.
+
 ## 0.18.0
 
 ### Minor Changes

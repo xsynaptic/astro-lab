@@ -1,6 +1,6 @@
 {
 	"name": "@xsynaptic/astro-scripts",
-	"version": "0.18.0",
+	"version": "0.18.1",
 	"description": "Plumbing for an Astro project's scripts package: a command runner, output with interchangeable reporters, and a bridge into Astro's content layer",
 	"type": "module",
 	"license": "MIT",
@@ -43,7 +43,7 @@
 	},
 	"dependencies": {
 		"chalk": "^6.0.1",
-		"ky": "^2.2.0",
+		"ky": "^2.3.0",
 		"ora": "^10.0.0"
 	},
 	"peerDependencies": {
@@ -59,10 +59,10 @@
 		}
 	},
 	"devDependencies": {
-		"@types/node": "^24.19.4",
-		"astro": "^7.4.14",
+		"@types/node": "^24.19.5",
+		"astro": "^7.5.2",
 		"satteri": "^0.11.7",
-		"vite": "^8.4.1",
+		"vite": "^8.4.4",
 		"zx": "^8.8.5"
 	}
 }

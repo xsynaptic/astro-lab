@@ -110,9 +110,9 @@ describe('fitCaption', () => {
 	test.prop([fieldsArbitrary, fc.constantFrom(...limited)])(
 		'stays inside the limit',
 		(fields, destination) => {
-			const { limit, text } = fitCaption(fields, destination);
+			const { limit = Infinity, text } = fitCaption(fields, destination);
 
-			expect(destination.count(text)).toBeLessThanOrEqual(limit ?? Infinity);
+			expect(destination.count(text)).toBeLessThanOrEqual(limit);
 		},
 	);
 
@@ -179,13 +179,13 @@ describe('fitCaption', () => {
 	);
 
 	test('falls back to the default segmenter for a malformed locale', () => {
-		const { count, limit } = fitCaption(
+		const { count, limit = Infinity } = fitCaption(
 			{ description: 'A sentence. '.repeat(60), title: 'Title', url: 'https://example.com/' },
 			shareKitX,
 			'en_US',
 		);
 
-		expect(count).toBeLessThanOrEqual(limit ?? Infinity);
+		expect(count).toBeLessThanOrEqual(limit);
 	});
 
 	test('prefers a whole sentence to a cut one', () => {
