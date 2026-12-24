@@ -1,0 +1,28 @@
+---
+import ShareKitSpecimen from '../components/share-kit-specimen.astro';
+import { getSpecimens } from '../lib/specimens.js';
+
+const specimens = getSpecimens().filter(({ id }) => id === 'desktop');
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta content="width=device-width, initial-scale=1" name="viewport" />
+		<title>share-kit playground, stylesheet-url</title>
+	</head>
+	<body>
+		{specimens.map((specimen) => (
+			<ShareKitSpecimen {...specimen} />
+		))}
+		<script>
+			import { defineShareKit } from '@xsynaptic/share-kit';
+			import stylesheetUrl from '@xsynaptic/share-kit/styles.css?url';
+
+			import { destinations } from '../lib/destinations.js';
+
+			defineShareKit({ destinations, stylesheet: stylesheetUrl });
+		</script>
+	</body>
+</html>

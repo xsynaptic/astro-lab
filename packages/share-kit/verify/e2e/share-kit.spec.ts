@@ -499,6 +499,62 @@ test('a desktop gets no Share button on its images; a phone gets no QR code and 
 	await expect(primary).toHaveText('Share image');
 });
 
+const stylesheetPattern = /share-kit\/dist\/styles\.css(?!\?url)/u;
+
+for (const path of ['/stylesheet-url', '/stylesheet-loader']) {
+	test.describe(`lazy styles at ${path}`, { tag: ['@firefox', '@webkit'] }, () => {
+		for (const opening of ['click', 'hash'] as const) {
+			test(`the dialog opened by a ${opening} waits for its styles`, async ({ page }) => {
+				const { promise: released, resolve: release } = Promise.withResolvers<undefined>();
+				const dialog = page.locator('.share-kit-dialog');
+
+				await page.route(stylesheetPattern, async (route) => {
+					await released;
+					await route.continue();
+				});
+
+				const requested = page.waitForRequest(stylesheetPattern);
+
+				await page.goto(opening === 'hash' ? `${path}#share` : path, {
+					waitUntil: 'domcontentloaded',
+				});
+
+				if (opening === 'click') await page.locator('[data-share-kit-trigger]').click();
+
+				await requested;
+				await expect(dialog).toHaveCount(0);
+				release(undefined);
+				await expect(dialog).toBeVisible();
+				await expect(dialog).toHaveCSS('display', 'flex');
+			});
+		}
+
+		test('a failed load still opens the dialog', async ({ page }) => {
+			await page.route(stylesheetPattern, (route) => route.abort());
+			await page.goto(path);
+			await page.locator('[data-share-kit-trigger]').click();
+			await expect(page.locator('.share-kit-dialog')).toBeVisible();
+		});
+	});
+}
+
+test('a stylesheet a page swap removed is added back on the next open', async ({ page }) => {
+	await page.goto('/stylesheet-url');
+
+	const trigger = page.locator('[data-share-kit-trigger]');
+	const dialog = page.locator('.share-kit-dialog');
+
+	await trigger.click();
+	await expect(dialog).toHaveCSS('display', 'flex');
+	await page.keyboard.press('Escape');
+	await page.locator('link[data-share-kit-stylesheet]').evaluate((link) => {
+		link.remove();
+	});
+	await trigger.click();
+	await expect(dialog).toHaveCSS('display', 'flex');
+	await expect(page.locator('link[data-share-kit-stylesheet]')).toHaveCount(1);
+});
+
 test('an element moved in the page starts over with a fresh caption', async ({ page }) => {
 	const dialog = await openSpecimen(page, 'desktop');
 

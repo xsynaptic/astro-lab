@@ -1,5 +1,11 @@
 # @xsynaptic/share-kit
 
+## 0.11.0
+
+### Minor Changes
+
+- Add a `stylesheet` option to `defineShareKit()`, a URL or a loader function, to load the dialog's styles on first use instead of with the page.
+
 ## 0.10.0
 
 ### Minor Changes

@@ -82,19 +82,13 @@ const payload: ShareKitPayload<Destination> = {
 
 Every action in the dialog fires a `share-kit:action` event whose `detail` holds the `action`, the selected `destination` and, for an image, its `asset` id. Listen in the same script as `defineShareKit()`, before or after the call.
 
-Sharing and saving fire once they finish, with an `outcome`:
+Sharing and saving fire once they finish, with an `outcome`. `shared` means the share sheet took it, not that it was posted; `retry` means a slow download used up the tap; `saved` on a share means the browser refused the file, so it downloaded instead.
 
-- `share`: `shared`, `dismissed`, `retry` (a slow download used up the tap), `saved` (the browser refused the file, so it downloaded instead) or `error`
-- `share-link`, `share-text`: `shared`, `dismissed` or `error`
-- `save`: `saved` or `error`
+A trigger can name a destination, as in `data-share-kit-trigger="instagram"`, to open the dialog with it selected.
 
-`shared` means the share sheet took it, not that it was posted.
+If `settings.openHash` matches the URL hash, the dialog opens on load. Pick a fragment that no element id on the page uses, or the page also scrolls there.
 
-A trigger can name a destination, as in `data-share-kit-trigger="instagram"`, to open the dialog with it selected. With a single destination, the dialog leaves out the destination row.
-
-If `settings.openHash` matches the URL hash, the dialog opens on load. Pick a fragment that no element id on the page uses, or the page also scrolls there. When several elements share one, only the first on the page opens.
-
-`strings` in the payload overrides the dialog's wording by key, including `destination.<id>` and `hint.<id>`. `ShareKitStringKey` lists the interface keys, and `ShareKitDestinationStringKey<typeof destinations>` lists the destination keys that have English text: each label, and each hint. `ShareKitDestinationHintKey` lists just the hints.
+`strings` in the payload overrides the dialog's wording by key, including `destination.<id>` and `hint.<id>`. The types list every key.
 
 ## Destinations
 
@@ -131,13 +125,27 @@ The package ships no brand icons. Pass the ones you show to `defineShareKit({ ic
 @import '@xsynaptic/share-kit/styles.css';
 ```
 
-The dialog doesn't use a shadow root, so your CSS can reach it. If any of your CSS uses cascade layers (Tailwind 4 does), import this into a sublayer of your components layer, as in `layer(components.share-kit)`. Rules placed directly in a layer outrank its sublayers, so your component classes and utilities win over the dialog's defaults whatever their specificity, with no layer order to declare. Otherwise import it unlayered, before your own styles. Keep the element out of containers like `.prose` that style every `p` or `button` inside them.
+If your CSS uses cascade layers (Tailwind 4 does), import this into a sublayer of your components layer, as in `layer(components.share-kit)`, so your component classes and utilities win over the dialog's defaults. Otherwise import it unlayered, before your own styles. Keep the element out of containers like `.prose` that style every `p` or `button` inside them.
+
+To load the styles only when someone reaches for the share button, leave that import out and pass `stylesheet` to `defineShareKit()`. It takes a URL, or a function that returns a promise:
+
+```ts
+import shareStylesUrl from './share.css?url';
+
+defineShareKit({ destinations, stylesheet: shareStylesUrl });
+defineShareKit({ destinations, stylesheet: () => import('./share.css') });
+```
+
+Loading starts on hover, focus or press, and the dialog waits for it. If it fails, the dialog opens unstyled and the next open tries again.
+
+- Pass a URL if your site swaps pages on the client, as Astro's `<ClientRouter />` does, since a swap can remove the stylesheet and only a URL is added back
+- Put `share-kit { display: block; }` in your main CSS if the button's layout depends on it, since `styles.css` sets that too
 
 Restyle it with rules on its `share-kit-*` classes, or set its `--share-kit-*` custom properties on `share-kit` or any ancestor; `styles.css` lists both.
 
 ## Testing
 
-The element checks what the browser supports: sharing files (`files`), sharing links (`link`), copying images (`copy-image`) and whether it is a phone or tablet, whose share sheet reaches installed apps (`mobile`, from touch input). To preview another device, list the features you want in `data-can`, for example `<share-kit data-can="files link mobile">` for a phone.
+To preview another device, list its features in `data-can`, for example `<share-kit data-can="files link mobile">` for a phone. The features are `files`, `link`, `copy-image` and `mobile`.
 
 ## Browser support
 

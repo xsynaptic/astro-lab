@@ -56,6 +56,7 @@ export type {
 	ShareKitStringKey,
 	ShareKitStrings,
 } from './strings.js';
+export type { ShareKitStylesheetOption } from './stylesheet.js';
 export type {
 	ShareKitAction,
 	ShareKitActionDetail,

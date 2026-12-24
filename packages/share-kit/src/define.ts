@@ -1,8 +1,10 @@
 import type { ShareKitDestination, ShareKitDestinationIdOf } from './destinations.js';
 import type { ShareKitIconsOption } from './icons.js';
+import type { ShareKitStylesheetOption } from './stylesheet.js';
 
 import { ShareKitElement } from './element.js';
 import { ShareIconSource, shareKitInterfaceIconNames } from './icons.js';
+import { createStylesheetLoader } from './stylesheet.js';
 
 export type ShareKitDestinationList = readonly [
 	ShareKitDestination<string>,
@@ -12,6 +14,7 @@ export type ShareKitDestinationList = readonly [
 export interface ShareKitOptions<Destinations extends ShareKitDestinationList> {
 	destinations: Destinations;
 	icons?: ShareKitIconsOption<ShareKitDestinationIdOf<Destinations>>;
+	stylesheet?: ShareKitStylesheetOption;
 }
 
 const tagName = 'share-kit';
@@ -48,10 +51,12 @@ function warnMissingComposers(destinations: ReadonlyArray<ShareKitDestination<st
 function createElementClass(
 	catalogue: ReadonlyMap<string, ShareKitDestination<string>>,
 	iconSource: ShareIconSource,
+	loadStylesheet: ReturnType<typeof createStylesheetLoader>,
 ) {
 	return class extends ShareKitElement {
 		protected override readonly catalogue = catalogue;
 		protected override readonly iconSource = iconSource;
+		protected override readonly loadStylesheet = loadStylesheet;
 	};
 }
 
@@ -60,6 +65,7 @@ function createElementClass(
 export function defineShareKit<const Destinations extends ShareKitDestinationList>({
 	destinations,
 	icons = {},
+	stylesheet,
 }: ShareKitOptions<Destinations>) {
 	if (customElements.get(tagName)) {
 		console.warn(
@@ -78,5 +84,8 @@ export function defineShareKit<const Destinations extends ShareKitDestinationLis
 	if (!catalogue) return;
 
 	warnMissingComposers(destinations);
-	customElements.define(tagName, createElementClass(catalogue, new ShareIconSource(icons)));
+	customElements.define(
+		tagName,
+		createElementClass(catalogue, new ShareIconSource(icons), createStylesheetLoader(stylesheet)),
+	);
 }

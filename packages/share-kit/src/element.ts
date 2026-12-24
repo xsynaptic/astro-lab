@@ -28,7 +28,7 @@ import { shareKitActionEventName } from './types.js';
 
 type SettledAction = 'save' | 'share' | 'share-link' | 'share-text';
 
-const iconIntentEvents = ['focusin', 'pointerdown', 'pointerover'] as const;
+const triggerIntentEvents = ['focusin', 'pointerdown', 'pointerover'] as const;
 
 const outcomeMessages = {
 	error: 'error',
@@ -50,6 +50,7 @@ const BaseElement =
 export abstract class ShareKitElement extends BaseElement {
 	protected abstract readonly catalogue: ReadonlyMap<string, ShareKitDestination<string>>;
 	protected abstract readonly iconSource: ShareIconSource;
+	protected abstract readonly loadStylesheet: () => Promise<void> | undefined;
 
 	#abortController: AbortController | undefined;
 	#actions = {
@@ -190,7 +191,7 @@ export abstract class ShareKitElement extends BaseElement {
 		this.addEventListener('error', this.#handlePreviewError, { capture: true, signal });
 		this.addEventListener('pointerover', ({ target }) => this.#files?.warm(target), { signal });
 
-		for (const type of iconIntentEvents) {
+		for (const type of triggerIntentEvents) {
 			this.addEventListener(type, this.#handleTriggerIntent, { signal });
 		}
 		window.addEventListener('hashchange', this.#handleHashChange, { signal });
@@ -382,7 +383,10 @@ export abstract class ShareKitElement extends BaseElement {
 	};
 
 	#handleTriggerIntent = ({ target }: Event) => {
-		if (target instanceof Element && target.closest('[data-share-kit-trigger]')) this.#loadIcons();
+		if (!(target instanceof Element) || !target.closest('[data-share-kit-trigger]')) return;
+
+		this.#loadIcons();
+		void this.loadStylesheet();
 	};
 
 	#loadIcons() {
@@ -399,25 +403,17 @@ export abstract class ShareKitElement extends BaseElement {
 	#open(destinationId?: string) {
 		this.#loadIcons();
 
-		const parts = this.#parts ?? this.#render();
+		const signal = this.#abortController?.signal;
+		const pendingStylesheet = this.loadStylesheet();
 
-		if (!parts || parts.dialog.open) return;
+		if (!pendingStylesheet) {
+			this.#show(destinationId);
+			return;
+		}
 
-		const destination = this.#getRendered(destinationId);
-
-		if (destination) this.#selectDestination(destination);
-
-		// `showModal` would focus the heading itself, with a keyboard ring `focusVisible` can't remove
-		parts.heading.removeAttribute('tabindex');
-		parts.dialog.showModal();
-		// Focusing the heading lets a screen reader start from the dialog's name
-		parts.heading.tabIndex = -1;
-		parts.heading.focus({ focusVisible: false });
-		this.#track('open');
-		// Synced again once open, since a status written to a closed dialog goes unannounced
-		this.#isOver = false;
-		parts.alert.textContent = '';
-		this.#syncCaption();
+		void pendingStylesheet.then(() => {
+			if (!signal?.aborted) this.#show(destinationId);
+		});
 	}
 
 	async #openQr() {
@@ -551,6 +547,28 @@ export abstract class ShareKitElement extends BaseElement {
 		if (!detail || !outcome) return;
 
 		this.#dispatch({ ...detail, outcome: outcome === 'unsaved' ? 'error' : outcome });
+	}
+
+	#show(destinationId?: string) {
+		const parts = this.#parts ?? this.#render();
+
+		if (!parts || parts.dialog.open) return;
+
+		const destination = this.#getRendered(destinationId);
+
+		if (destination) this.#selectDestination(destination);
+
+		// `showModal` would focus the heading itself, with a keyboard ring `focusVisible` can't remove
+		parts.heading.removeAttribute('tabindex');
+		parts.dialog.showModal();
+		// Focusing the heading lets a screen reader start from the dialog's name
+		parts.heading.tabIndex = -1;
+		parts.heading.focus({ focusVisible: false });
+		this.#track('open');
+		// Synced again once open, since a status written to a closed dialog goes unannounced
+		this.#isOver = false;
+		parts.alert.textContent = '';
+		this.#syncCaption();
 	}
 
 	#syncCaption() {

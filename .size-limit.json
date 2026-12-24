@@ -26,20 +26,20 @@
 		"path": "packages/share-kit/src/index.ts",
 		"import": "{ defineShareKit, shareKitAnywhere, shareKitBluesky, shareKitThreads, shareKitX }",
 		"entry": ["index"],
-		"limit": "9300 B"
+		"limit": "9550 B"
 	},
 	{
 		"name": "share-kit, every built-in",
 		"path": "packages/share-kit/src/index.ts",
 		"import": "{ defineShareKit, shareKitAnywhere, shareKitBluesky, shareKitFacebook, shareKitInstagram, shareKitInstagramStory, shareKitLine, shareKitLinkedin, shareKitMastodon, shareKitPinterest, shareKitReddit, shareKitThreads, shareKitX }",
 		"entry": ["index"],
-		"limit": "9850 B"
+		"limit": "10100 B"
 	},
 	{
 		"name": "share-kit, every built-in, with QR on demand",
 		"path": "packages/share-kit/src/index.ts",
 		"import": "{ defineShareKit, shareKitAnywhere, shareKitBluesky, shareKitFacebook, shareKitInstagram, shareKitInstagramStory, shareKitLine, shareKitLinkedin, shareKitMastodon, shareKitPinterest, shareKitReddit, shareKitThreads, shareKitX }",
-		"limit": "13850 B"
+		"limit": "14100 B"
 	},
 	{
 		"name": "share-kit/styles.css",
