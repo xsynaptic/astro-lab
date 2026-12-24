@@ -35,20 +35,3 @@ You can also pre-seed targets:
 ```ts
 fontDevtools({ targets: ['--font-display', 'h1', 'p', '.card'] });
 ```
-
-## Development
-
-```sh
-pnpm install
-pnpm dev # rebuilds on change; link into an Astro project to try it live
-```
-
-## Releasing
-
-Versioning and publishing are managed by [changesets](https://github.com/changesets/changesets):
-
-```sh
-pnpm changeset          # describe a change + pick a semver bump
-pnpm changeset version  # apply the bump and update CHANGELOG.md
-pnpm release            # check, build, then publish to npm and tag
-```
