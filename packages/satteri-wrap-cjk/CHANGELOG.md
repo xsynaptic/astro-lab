@@ -1,5 +1,11 @@
 # @xsynaptic/satteri-wrap-cjk
 
+## 0.3.2
+
+### Patch Changes
+
+- Accept satteri `^0.12.0` as a peer alongside `^0.10.0` and `^0.11.0`, which `@astrojs/markdown-satteri` still bundles.
+
 ## 0.3.1
 
 ### Patch Changes

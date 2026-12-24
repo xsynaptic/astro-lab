@@ -1,6 +1,6 @@
 {
 	"name": "@xsynaptic/satteri-trailing-slash",
-	"version": "0.2.3",
+	"version": "0.2.4",
 	"description": "Sätteri hast plugin that normalizes trailing slashes on internal markdown links to match an Astro project's trailingSlash setting",
 	"type": "module",
 	"license": "MIT",
@@ -44,9 +44,9 @@
 		"zod": "^4.6.7"
 	},
 	"peerDependencies": {
-		"satteri": "^0.10.0 || ^0.11.0"
+		"satteri": "^0.10.0 || ^0.11.0 || ^0.12.0"
 	},
 	"devDependencies": {
-		"satteri": "^0.11.7"
+		"satteri": "^0.12.0"
 	}
 }
