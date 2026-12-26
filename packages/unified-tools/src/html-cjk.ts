@@ -3,15 +3,13 @@ import type { Properties, Root } from 'hast';
 import type { Options as RehypeSanitizeOptions } from 'rehype-sanitize';
 
 import { rehypeWrapCjk, resolveWrapper } from '@xsynaptic/rehype-wrap-cjk';
-import { hash } from 'ohash';
 import rehypeParse from 'rehype-parse';
 import rehypeSanitize, { defaultSchema } from 'rehype-sanitize';
 import rehypeStringify from 'rehype-stringify';
 import { unified } from 'unified';
 import { visit } from 'unist-util-visit';
 
-// Cache frozen processors by options hash
-const processorCache = new Map<string, unknown>();
+import { cacheProcessor } from './processor-cache.js';
 
 const clobber = defaultSchema.clobber ?? [];
 const clobberPrefix = defaultSchema.clobberPrefix ?? '';
@@ -66,18 +64,7 @@ function createProcessor(wrapCjkOptions: Partial<RehypeWrapCjkOptions>) {
 		.freeze();
 }
 
-function getProcessor(wrapCjkOptions: Partial<RehypeWrapCjkOptions>) {
-	const cacheKey = hash(wrapCjkOptions);
-
-	let processor = processorCache.get(cacheKey);
-
-	if (!processor) {
-		processor = createProcessor(wrapCjkOptions);
-		processorCache.set(cacheKey, processor);
-	}
-
-	return processor as ReturnType<typeof createProcessor>;
-}
+const getProcessor = cacheProcessor(createProcessor);
 
 // Pre-defined options for common language codes
 const zhOptions: Partial<RehypeWrapCjkOptions> = {

@@ -9,9 +9,9 @@ import { formatProgressText } from './format.js';
 import {
 	formatData,
 	formatEnd,
+	formatLines,
 	formatMessage,
 	formatStatusClose,
-	formatSummaryRows,
 	getStateSymbol,
 	isClosingStatus,
 } from './human-format.js';
@@ -154,16 +154,11 @@ export function createPrettyReporter(
 					onEnd(event);
 					break;
 				}
-				case 'message': {
-					writeLine(formatMessage(event.level, event.text, chalk));
-					break;
-				}
-				case 'nested': {
-					writeLine(event.line);
-					break;
-				}
-				case 'output': {
-					writeLine(event.text);
+				case 'message':
+				case 'nested':
+				case 'output':
+				case 'summary': {
+					for (const line of formatLines(event, chalk)) writeLine(line);
 					break;
 				}
 				case 'progress': {
@@ -180,10 +175,6 @@ export function createPrettyReporter(
 				}
 				case 'status': {
 					onStatus(event);
-					break;
-				}
-				case 'summary': {
-					for (const line of formatSummaryRows(event.rows, chalk)) writeLine(line);
 					break;
 				}
 			}

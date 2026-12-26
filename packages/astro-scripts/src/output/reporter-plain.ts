@@ -8,9 +8,9 @@ import { formatProgressText } from './format.js';
 import {
 	formatData,
 	formatEnd,
+	formatLines,
 	formatMessage,
 	formatStatusClose,
-	formatSummaryRows,
 	getStateSymbol,
 	isClosingStatus,
 	plainPalette,
@@ -38,6 +38,8 @@ export function createPlainReporter(
 	{ stderr, stdout }: ReporterStreams,
 	{ isColour = false, isNested = false, now = Date.now }: PlainReporterOptions = {},
 ): Reporter {
+	type EndEvent = Extract<OutputEvent, { type: 'end' }>;
+	type ProgressEvent = Extract<OutputEvent, { type: 'progress' }>;
 	type StatusEvent = Extract<OutputEvent, { type: 'status' }>;
 
 	const palette: Palette = isColour ? chalk : plainPalette;
@@ -79,6 +81,37 @@ export function createPlainReporter(
 		closeStatus(id);
 	}
 
+	function onEnd(event: EndEvent) {
+		const activeId = openIds.at(-1);
+		const active = activeId === undefined ? undefined : statuses.get(activeId);
+
+		if (active && event.status !== 'ok') {
+			writeLine(`${getStateSymbol('fail', palette)} ${active.text}`);
+		}
+
+		statuses.clear();
+		openIds.length = 0;
+
+		if (isNested && event.status === 'ok') return;
+
+		for (const line of formatEnd(event, palette)) writeLine(line);
+	}
+
+	function onProgress(event: ProgressEvent) {
+		const status = statuses.get(event.id);
+
+		if (!status) return;
+
+		const time = now();
+		const tenth = getTenth(event.done, event.total);
+
+		if (time - status.lastPrint < progressIntervalMs && tenth <= status.lastTenth) return;
+
+		status.lastPrint = time;
+		status.lastTenth = tenth;
+		writeLine(formatProgressText(event));
+	}
+
 	return {
 		emit(event) {
 			switch (event.type) {
@@ -92,46 +125,18 @@ export function createPlainReporter(
 					break;
 				}
 				case 'end': {
-					const activeId = openIds.at(-1);
-					const active = activeId === undefined ? undefined : statuses.get(activeId);
-
-					if (active && event.status !== 'ok') {
-						writeLine(`${getStateSymbol('fail', palette)} ${active.text}`);
-					}
-
-					statuses.clear();
-					openIds.length = 0;
-
-					if (isNested && event.status === 'ok') break;
-
-					for (const line of formatEnd(event, palette)) writeLine(line);
+					onEnd(event);
 					break;
 				}
-				case 'message': {
-					writeLine(formatMessage(event.level, event.text, palette));
-					break;
-				}
-				case 'nested': {
-					writeLine(event.line);
-					break;
-				}
-				case 'output': {
-					writeLine(event.text);
+				case 'message':
+				case 'nested':
+				case 'output':
+				case 'summary': {
+					for (const line of formatLines(event, palette)) writeLine(line);
 					break;
 				}
 				case 'progress': {
-					const status = statuses.get(event.id);
-
-					if (!status) break;
-
-					const time = now();
-					const tenth = getTenth(event.done, event.total);
-
-					if (time - status.lastPrint < progressIntervalMs && tenth <= status.lastTenth) break;
-
-					status.lastPrint = time;
-					status.lastTenth = tenth;
-					writeLine(formatProgressText(event));
+					onProgress(event);
 					break;
 				}
 				case 'start': {
@@ -142,10 +147,6 @@ export function createPlainReporter(
 				}
 				case 'status': {
 					onStatus(event);
-					break;
-				}
-				case 'summary': {
-					for (const line of formatSummaryRows(event.rows, palette)) writeLine(line);
 					break;
 				}
 			}

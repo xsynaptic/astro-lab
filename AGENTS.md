@@ -12,6 +12,8 @@ A pnpm monorepo of Astro integrations, markdown plugins, lint configs, web compo
 ## Checks
 
 - Lefthook is the gate and there is no CI: `pnpm check` reports, `pnpm fix` autofixes then rechecks. A new check joins lefthook as a job
+- knip owns dead code and dependencies; fallow owns duplication, complexity, file length, cycles, and the import zones in `.fallowrc.jsonc`. A fallow suppression needs a reason: `// fallow-ignore-next-line <issue> -- <reason>`
+- Before adding an import across packages or zones, run `pnpm exec fallow guard <files>` to see what that path may import
 - Every production-level client-side entry includes a brotli size budget in `.size-limit.json`, measured from `src`. You can use `pnpm size --why` to diagnose unexpected bloat with a treemap. Dev-only client code is not subject to restrictions. The budgets match the shipped bytes because tsdown here is rolldown with minify off; recheck that if a package's tsdown config gains a `define` or a plugin!
 
 ## Published custom elements

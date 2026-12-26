@@ -10,7 +10,7 @@ import pLimit from 'p-limit';
 import picomatch from 'picomatch';
 import { glob } from 'tinyglobby';
 
-import type { ImageLoaderCache, ImageLoaderOptions } from './types.js';
+import type { ImageLoaderCache, ImageLoaderDataHandler, ImageLoaderOptions } from './types.js';
 
 import { createChangeQueue } from './change-queue.js';
 import { composePlugins } from './compose-plugins.js';
@@ -27,6 +27,14 @@ export type {
 	ImageLoaderOptions,
 	ImageLoaderPlugin,
 } from './types.js';
+
+interface SyncStats {
+	fromCache: number;
+	processed: number;
+	skipped: number;
+	syncing: boolean;
+	unchanged: number;
+}
 
 const defaultPatternFormats = VALID_INPUT_FORMATS.filter((format) => format !== 'svg');
 
@@ -89,17 +97,9 @@ export function imageLoader(optionsPartial: Partial<ImageLoaderOptions>) {
 			// eslint-disable-next-line @typescript-eslint/unbound-method -- Astro's LoaderContext is meant to be destructured
 			const { collection, config, generateDigest, logger, parseData, store, watcher } = context;
 
-			let cache: ImageLoaderCache | undefined;
-
-			if (options.cache) {
-				cache = options.cache;
-			} else if (options.cache !== false && options.dataHandler) {
-				cache = createJsonlCache({
-					filePath: fileURLToPath(
-						new URL(`astro-image-loader/${collection}.jsonl`, config.cacheDir),
-					),
-				});
-			}
+			const cache = resolveCache(options, () =>
+				fileURLToPath(new URL(`astro-image-loader/${collection}.jsonl`, config.cacheDir)),
+			);
 
 			const baseDir = new URL(options.base, config.root);
 
@@ -161,11 +161,7 @@ export function imageLoader(optionsPartial: Partial<ImageLoaderOptions>) {
 			stats.syncing = false;
 
 			if (options.showProgress && filePaths.length > 0) {
-				const skipped = stats.skipped > 0 ? `, ${String(stats.skipped)} skipped` : '';
-
-				logger.info(
-					`Synced ${imageCount(filePaths.length)}: ${String(stats.unchanged)} unchanged, ${String(stats.fromCache)} restored from cache, ${String(stats.processed)} processed${skipped}`,
-				);
+				logger.info(formatSyncSummary(filePaths.length, stats));
 			}
 
 			// Remove entries that were not found this time; they were presumably deleted
@@ -243,6 +239,19 @@ export function imageLoader(optionsPartial: Partial<ImageLoaderOptions>) {
 	} satisfies Loader;
 }
 
+function resolveCache(options: ImageLoaderOptions, getFilePath: () => string) {
+	if (options.cache) return options.cache;
+	if (!options.dataHandler || options.cache === false) return;
+
+	return createJsonlCache({ filePath: getFilePath() });
+}
+
+function formatSyncSummary(total: number, stats: SyncStats) {
+	const skipped = stats.skipped > 0 ? `, ${String(stats.skipped)} skipped` : '';
+
+	return `Synced ${imageCount(total)}: ${String(stats.unchanged)} unchanged, ${String(stats.fromCache)} restored from cache, ${String(stats.processed)} processed${skipped}`;
+}
+
 function getErrorMessage(error: unknown) {
 	return error instanceof Error ? error.message : String(error);
 }
@@ -262,6 +271,22 @@ function getFilePathMatchesFunction(pattern: Array<string> | string, baseDir: UR
 	};
 }
 
+// Asset imports from image() schema fields are only registered by store.set on fresh writes
+// Re-register on the skip path or those fields lose their Vite modules on incremental builds
+function registerAssetImports(
+	{ assetImports, filePath }: { assetImports?: Array<string>; filePath?: string },
+	store: LoaderContext['store'],
+) {
+	if (!filePath || !assetImports?.length) return;
+
+	// addAssetImports is real at runtime but absent from the public DataStore types
+	const storeWithAssets = store as typeof store & {
+		addAssetImports: (assets: Array<string>, fileName: string) => void;
+	};
+
+	storeWithAssets.addAssetImports(assetImports, filePath);
+}
+
 function getSyncDataFunction({
 	baseDir,
 	cache,
@@ -277,19 +302,50 @@ function getSyncDataFunction({
 	cache?: ImageLoaderCache | undefined;
 	options: ImageLoaderOptions;
 	root: URL;
-	stats: {
-		fromCache: number;
-		processed: number;
-		skipped: number;
-		syncing: boolean;
-		unchanged: number;
-	};
+	stats: SyncStats;
 }) {
 	// Limit the concurrency of files processed to reduce memory usage
 	const limit = pLimit(options.concurrency);
 
 	const rootPath = fileURLToPath(root);
 	const basePath = fileURLToPath(baseDir);
+
+	function recordWorked(outcome: 'fromCache' | 'processed') {
+		stats[outcome]++;
+
+		if (!options.showProgress || !stats.syncing) return;
+
+		const worked = stats.fromCache + stats.processed;
+
+		if (worked % options.progressInterval === 0) {
+			logger.info(`Processed ${imageCount(worked)} (${String(stats.fromCache)} from cache)`);
+		}
+	}
+
+	async function loadHandlerData(
+		input: Parameters<ImageLoaderDataHandler>[0],
+		cacheDigest: string,
+	): Promise<Record<string, unknown>> {
+		if (!options.dataHandler) {
+			recordWorked('processed');
+			return {};
+		}
+
+		const cached = await cache?.get(input.filePathRelative);
+
+		if (cached?.digest === cacheDigest) {
+			recordWorked('fromCache');
+			return cached.data;
+		}
+
+		const data = await options.dataHandler(input);
+
+		await cache?.set(input.filePathRelative, { data, digest: cacheDigest });
+		logger.debug(`Extracted metadata from ${input.filePathRelative}`);
+		recordWorked('processed');
+
+		return data;
+	}
 
 	return async function syncData({ filePath, id }: { filePath: string; id: string }) {
 		return limit(async () => {
@@ -327,55 +383,17 @@ function getSyncDataFunction({
 
 			if (existingEntry?.digest === digest && existingEntry.filePath) {
 				stats.unchanged++;
-				// Asset imports from image() schema fields are only registered by store.set on fresh writes
-				// Re-register on the skip path or those fields lose their Vite modules on incremental builds
-				if (existingEntry.assetImports?.length) {
-					// addAssetImports is real at runtime but absent from the public DataStore types
-					const storeWithAssets = store as typeof store & {
-						addAssetImports: (assets: Array<string>, fileName: string) => void;
-					};
-
-					storeWithAssets.addAssetImports(existingEntry.assetImports, existingEntry.filePath);
-				}
+				registerAssetImports(existingEntry, store);
 				return;
 			}
 
 			// Root-relative path for the store; importable and used as the cache key
 			const filePathRelative = toRootRelativePath(rootPath, basePath, filePath);
 
-			let handlerData: Record<string, unknown> = {};
-
-			if (options.dataHandler) {
-				const cached = await cache?.get(filePathRelative);
-
-				if (cached?.digest === cacheDigest) {
-					handlerData = cached.data;
-					stats.fromCache++;
-				} else {
-					handlerData = await options.dataHandler({
-						filePath,
-						filePathRelative,
-						fileUrl,
-						id,
-						logger,
-						modifiedTime,
-					});
-
-					await cache?.set(filePathRelative, { data: handlerData, digest: cacheDigest });
-					stats.processed++;
-					logger.debug(`Extracted metadata from ${filePathRelative}`);
-				}
-			} else {
-				stats.processed++;
-			}
-
-			if (options.showProgress && stats.syncing) {
-				const worked = stats.fromCache + stats.processed;
-
-				if (worked % options.progressInterval === 0) {
-					logger.info(`Processed ${imageCount(worked)} (${String(stats.fromCache)} from cache)`);
-				}
-			}
+			const handlerData = await loadHandlerData(
+				{ filePath, filePathRelative, fileUrl, id, logger, modifiedTime },
+				cacheDigest,
+			);
 
 			// parseData throws a well-formatted AstroError on schema validation failure
 			// filePath is root-relative (matching Astro's own loaders) so image() fields resolve

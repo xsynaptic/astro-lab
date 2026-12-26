@@ -79,6 +79,28 @@ interface SyncDestinationInput extends SyncInput {
 	url: string;
 }
 
+function syncAssets(
+	assets: Array<HTMLElement>,
+	suggested: HTMLElement | undefined,
+	parts: ShareKitParts,
+) {
+	const ratio = getSharedRatio(assets.flatMap((tile) => parts.assets.get(tile) ?? []));
+
+	parts.imagesSection.hidden = assets.length === 0;
+
+	parts.grid.style.removeProperty('--_share-kit-preview-ratio');
+
+	if (ratio) parts.grid.style.setProperty('--_share-kit-preview-ratio', ratio);
+
+	for (const asset of assets) {
+		const label = asset.querySelector<HTMLElement>('.share-kit-tile-label');
+		const badge = asset.querySelector<HTMLElement>('.share-kit-badge');
+
+		if (label) label.hidden = assets.length === 1;
+		if (badge) badge.inert = asset !== suggested;
+	}
+}
+
 export function syncDestinationView({
 	assets,
 	destination,
@@ -103,21 +125,7 @@ export function syncDestinationView({
 	parts.link.textContent = url;
 	parts.link.title = url;
 
-	const ratio = getSharedRatio(assets.flatMap((tile) => parts.assets.get(tile) ?? []));
-
-	parts.imagesSection.hidden = assets.length === 0;
-
-	parts.grid.style.removeProperty('--_share-kit-preview-ratio');
-
-	if (ratio) parts.grid.style.setProperty('--_share-kit-preview-ratio', ratio);
-
-	for (const asset of assets) {
-		const label = asset.querySelector<HTMLElement>('.share-kit-tile-label');
-		const badge = asset.querySelector<HTMLElement>('.share-kit-badge');
-
-		if (label) label.hidden = assets.length === 1;
-		if (badge) badge.inert = asset !== suggested;
-	}
+	syncAssets(assets, suggested, parts);
 
 	parts.grid.append(...parts.tiles);
 

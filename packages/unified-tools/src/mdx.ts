@@ -1,6 +1,5 @@
 import type { Options as RehypeSanitizeOptions } from 'rehype-sanitize';
 
-import { hash } from 'ohash';
 import rehypeSanitize from 'rehype-sanitize';
 import rehypeStringify from 'rehype-stringify';
 import remarkMdx from 'remark-mdx';
@@ -8,13 +7,15 @@ import remarkParse from 'remark-parse';
 import remarkRehype from 'remark-rehype';
 import { unified } from 'unified';
 
-// Cache frozen processors by options hash
-const processorCache = new Map<string, unknown>();
+import { cacheProcessor } from './processor-cache.js';
 
 // Default options for stripping all tags
 const defaultOptions: RehypeSanitizeOptions = { tagNames: [] };
 
-export function sanitizeMdx(input: string, options?: RehypeSanitizeOptions): string {
+export function sanitizeMdx(
+	input: string,
+	options: RehypeSanitizeOptions = defaultOptions,
+): string {
 	return String(getProcessor(options).processSync(input))
 		.replaceAll(/\s+/g, ' ') // Normalize whitespace
 		.trim();
@@ -30,15 +31,4 @@ function createProcessor(options: RehypeSanitizeOptions) {
 		.freeze();
 }
 
-function getProcessor(options: RehypeSanitizeOptions = defaultOptions) {
-	const cacheKey = hash(options);
-
-	let processor = processorCache.get(cacheKey);
-
-	if (!processor) {
-		processor = createProcessor(options);
-		processorCache.set(cacheKey, processor);
-	}
-
-	return processor as ReturnType<typeof createProcessor>;
-}
+const getProcessor = cacheProcessor(createProcessor);

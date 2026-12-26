@@ -43,6 +43,7 @@ interface CardSourceState {
 	source: CardSource;
 }
 
+// fallow-ignore-next-line test-only-export -- A changed key re-renders every card, so the tests pin it
 export function getCardKey({
 	digest = '',
 	engine,

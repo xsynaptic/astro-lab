@@ -18,6 +18,14 @@ check:
       run: pnpm check-types
     - name: unused
       run: knip
+    - name: dead-code
+      run: fallow dead-code --quiet
+    - name: dupes
+      run: fallow duplication --quiet
+    - name: complexity
+      run: out=$(fallow health --complexity --quiet 2>&1) || { printf '%s\n' "$out"; exit 1; }
+    - name: architecture
+      run: fallow architecture --quiet
     - name: test
       run: vitest run
     - name: size
@@ -42,5 +50,13 @@ fix:
             run: pnpm check-types
           - name: unused
             run: knip
+          - name: dead-code
+            run: fallow dead-code --quiet
+          - name: dupes
+            run: fallow duplication --quiet
+          - name: complexity
+            run: out=$(fallow health --complexity --quiet 2>&1) || { printf '%s\n' "$out"; exit 1; }
+          - name: architecture
+            run: fallow architecture --quiet
           - name: size
             run: size-limit --silent

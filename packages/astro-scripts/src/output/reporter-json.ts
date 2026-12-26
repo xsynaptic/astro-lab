@@ -2,6 +2,8 @@ import { stripVTControlCharacters } from 'node:util';
 
 import type { OutputEvent, Reporter, ReporterStreams } from './events.js';
 
+type EndEvent = Extract<OutputEvent, { type: 'end' }>;
+
 type ProgressEvent = Extract<OutputEvent, { type: 'progress' }>;
 
 interface JsonReporterOptions {
@@ -22,6 +24,16 @@ function strip(text: string | undefined) {
 	return text === undefined ? undefined : stripVTControlCharacters(text);
 }
 
+function stripEnd({ detail, message, skipped, warned, ...rest }: EndEvent): EndEvent {
+	return {
+		...rest,
+		...(detail === undefined ? {} : { detail: strip(detail) }),
+		...(message === undefined ? {} : { message: strip(message) }),
+		...(skipped === undefined ? {} : { skipped: skipped.map((text) => strip(text)) }),
+		...(warned === undefined ? {} : { warned: warned.map((text) => strip(text)) }),
+	};
+}
+
 function stripEvent(event: OutputEvent): OutputEvent {
 	switch (event.type) {
 		case 'data':
@@ -29,15 +41,7 @@ function stripEvent(event: OutputEvent): OutputEvent {
 			return event;
 		}
 		case 'end': {
-			const { detail, message, skipped, warned, ...rest } = event;
-
-			return {
-				...rest,
-				...(detail === undefined ? {} : { detail: strip(detail) }),
-				...(message === undefined ? {} : { message: strip(message) }),
-				...(skipped === undefined ? {} : { skipped: skipped.map((text) => strip(text)) }),
-				...(warned === undefined ? {} : { warned: warned.map((text) => strip(text)) }),
-			};
+			return stripEnd(event);
 		}
 		case 'message':
 		case 'output': {
@@ -97,6 +101,26 @@ export function createJsonReporter(
 		return true;
 	}
 
+	function writeProgress(event: ProgressEvent) {
+		if (isDue(progressThrottles, event.id)) {
+			write(event);
+			return;
+		}
+
+		const throttle = progressThrottles.get(event.id);
+
+		if (throttle) throttle.pending = event;
+	}
+
+	function flushProgress(id: number) {
+		const pending = progressThrottles.get(id)?.pending;
+
+		if (pending) write(pending);
+
+		progressThrottles.delete(id);
+		updateThrottles.delete(id);
+	}
+
 	return {
 		emit(event) {
 			if (event.type === 'nested') {
@@ -105,14 +129,7 @@ export function createJsonReporter(
 			}
 
 			if (event.type === 'progress') {
-				if (isDue(progressThrottles, event.id)) {
-					write(event);
-					return;
-				}
-
-				const throttle = progressThrottles.get(event.id);
-
-				if (throttle) throttle.pending = event;
+				writeProgress(event);
 				return;
 			}
 
@@ -122,12 +139,7 @@ export function createJsonReporter(
 			}
 
 			if (event.type === 'status' && event.state !== 'start') {
-				const pending = progressThrottles.get(event.id)?.pending;
-
-				if (pending) write(pending);
-
-				progressThrottles.delete(event.id);
-				updateThrottles.delete(event.id);
+				flushProgress(event.id);
 			}
 
 			write(event);

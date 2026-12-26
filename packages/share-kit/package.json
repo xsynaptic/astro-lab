@@ -47,7 +47,7 @@
 		"lean-qr": "^2.7.4"
 	},
 	"devDependencies": {
-		"@bsky/sdk": "^2.0.0",
+		"@bsky/sdk": "^2.0.1",
 		"@playwright/test": "^1.66.1",
 		"@types/twitter-text": "^3.1.10",
 		"stringz": "2.1.0",

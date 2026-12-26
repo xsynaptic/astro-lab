@@ -1,3 +1,4 @@
+// fallow-ignore-file code-duplication -- Same matching as rehype-wrap-cjk, kept apart so Sätteri sites skip the unified dependencies
 import type { Element, Root, Text } from 'hast';
 import type { HastVisitorContext, MdxJsxFlowElementHast, MdxJsxTextElementHast } from 'satteri';
 
@@ -71,20 +72,16 @@ export function wrapCjk(options?: null | Readonly<WrapCjkOptions>) {
 	function isComponentWrapper(
 		node: Readonly<MdxJsxFlowElementHast | MdxJsxTextElementHast>,
 	): boolean {
-		for (const attribute of node.attributes) {
-			if (attribute.type !== 'mdxJsxAttribute' || typeof attribute.value !== 'string') continue;
-			if (isTargetsClass) {
-				if (
-					(attribute.name === 'class' || attribute.name === 'className') &&
-					attribute.value.split(/\s+/).includes(settings.value)
-				) {
-					return true;
-				}
-			} else if (attribute.name === settings.attribute && attribute.value === settings.value) {
-				return true;
+		return node.attributes.some((attribute) => {
+			if (attribute.type !== 'mdxJsxAttribute' || typeof attribute.value !== 'string') return false;
+			if (!isTargetsClass) {
+				return attribute.name === settings.attribute && attribute.value === settings.value;
 			}
-		}
-		return false;
+			return (
+				(attribute.name === 'class' || attribute.name === 'className') &&
+				hasMarkerInClassList(attribute.value)
+			);
+		});
 	}
 
 	// Hand-written HTML in Markdown arrives as raw siblings of the text, never as ancestors

@@ -28,6 +28,14 @@ const punctuationPattern = /\p{P}/u;
 const joinerPattern = /[\p{Pc}'’\-‐‑]/u;
 const surrogates = { from: 0xd8_00, to: 0xdf_ff } as const;
 
+function classifyChar(char: string): CharClass | undefined {
+	if (whitespacePattern.test(char)) return charClass.boundary;
+	if (joinerPattern.test(char)) return charClass.joiner;
+	if (punctuationPattern.test(char)) return charClass.boundary;
+
+	return undefined;
+}
+
 function buildTable(): Uint8Array {
 	const table = new Uint8Array(Math.ceil((maxCodePoint + 1) / classesPerByte));
 
@@ -47,9 +55,9 @@ function buildTable(): Uint8Array {
 
 		const char = String.fromCodePoint(codePoint);
 
-		if (whitespacePattern.test(char)) setClass(codePoint, charClass.boundary);
-		else if (joinerPattern.test(char)) setClass(codePoint, charClass.joiner);
-		else if (punctuationPattern.test(char)) setClass(codePoint, charClass.boundary);
+		const value = classifyChar(char);
+
+		if (value !== undefined) setClass(codePoint, value);
 	}
 
 	for (const char of boundaryChars) setClass(char.codePointAt(0) ?? 0, charClass.boundary);
@@ -63,6 +71,10 @@ function classOf(codePoint: number): CharClass {
 	const byte = table[Math.floor(codePoint / classesPerByte)] ?? 0;
 
 	return ((byte >> ((codePoint % classesPerByte) * 2)) & 0b11) as CharClass;
+}
+
+function codeUnitLength(codePoint: number) {
+	return codePoint > 0xff_ff ? 2 : 1;
 }
 
 /** Split word count for callers that need per-script-class rates (e.g. reading time). */
@@ -96,17 +108,16 @@ export function countWordsBreakdown(str: string): WordCountBreakdown {
 		const codePoint = str.codePointAt(index) ?? 0;
 		const value = classOf(codePoint);
 
-		// A pending delimited word ends here even without a boundary, e.g. Latin glued to CJK
-		if (value === charClass.boundary || value === charClass.script) {
+		if (value === charClass.word) {
+			isInWord = true;
+		} else if (value !== charClass.joiner) {
+			// A pending delimited word ends here even without a boundary, e.g. Latin glued to CJK
 			if (isInWord) words += 1;
 			if (value === charClass.script) scriptChars += 1;
 			isInWord = false;
-		} else if (value === charClass.word) {
-			isInWord = true;
 		}
 
-		// Step by 2 for supplementary plane characters (surrogate pairs)
-		index += codePoint > 0xff_ff ? 2 : 1;
+		index += codeUnitLength(codePoint);
 	}
 
 	if (isInWord) words += 1;

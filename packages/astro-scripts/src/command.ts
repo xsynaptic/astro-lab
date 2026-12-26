@@ -214,6 +214,7 @@ function getOptionDescription(option: CommandOption) {
 	return `${description} (default: ${String(defaultValue)})`;
 }
 
+// fallow-ignore-next-line test-only-export -- The help layout is tested without running a command
 export function formatHelp(command: CommandDescription, usagePrefix = 'pnpm') {
 	const options = [...Object.entries(command.options ?? {}), ...builtInOptions];
 	const rows: Array<[string, string]> = options.map(([name, option]) => [
@@ -265,6 +266,18 @@ function isInterruption(error: unknown, isAborted: boolean) {
 	);
 }
 
+function describeSubprocessFailure(
+	error: SubprocessFailure,
+): Pick<FailureReport, 'detail' | 'message'> {
+	const reason = error.signal
+		? `was stopped by ${error.signal}`
+		: `exited with code ${String(error.exitCode)}`;
+	const message = error.name === 'SubprocessError' ? error.message : `Subprocess ${reason}`;
+	const detail = getOutputTail(error);
+
+	return detail === undefined ? { message } : { detail, message };
+}
+
 function describeError(error: unknown): Pick<FailureReport, 'detail' | 'message'> {
 	if (isParseError(error)) return { detail: 'See --help', message: error.message };
 
@@ -275,13 +288,7 @@ function describeError(error: unknown): Pick<FailureReport, 'detail' | 'message'
 	}
 
 	if (isSubprocessFailure(error)) {
-		const reason = error.signal
-			? `was stopped by ${error.signal}`
-			: `exited with code ${String(error.exitCode)}`;
-		const message = error.name === 'SubprocessError' ? error.message : `Subprocess ${reason}`;
-		const detail = getOutputTail(error);
-
-		return detail === undefined ? { message } : { detail, message };
+		return describeSubprocessFailure(error);
 	}
 
 	if (!(error instanceof Error)) return { message: String(error) };
@@ -291,6 +298,7 @@ function describeError(error: unknown): Pick<FailureReport, 'detail' | 'message'
 	return stack ? { detail: stack, message: error.message } : { message: error.message };
 }
 
+// fallow-ignore-next-line test-only-export -- Error shapes are tested without failing a real command
 export function getFailureReport(
 	error: unknown,
 	{ interrupted, isAborted }: { interrupted?: string | undefined; isAborted: boolean },
@@ -304,6 +312,12 @@ export function getFailureReport(
 	}
 
 	return { exitCode: 1, isInterrupted: false, ...describeError(error) };
+}
+
+function isJsonRequested(args: ReadonlyArray<string>) {
+	const separator = args.indexOf('--');
+
+	return (separator === -1 ? args : args.slice(0, separator)).includes('--json');
 }
 
 function parseCommandArgs(command: CommandDescription) {
@@ -360,9 +374,7 @@ export function createCommandRunner<Context extends object = object>(
 		const startTime = Date.now();
 		let interruptTime: number | undefined;
 		// Read before parsing, so a parse error in a `--json` run still reports as JSON
-		const args = getArgs();
-		const separator = args.indexOf('--');
-		const isJson = (separator === -1 ? args : args.slice(0, separator)).includes('--json');
+		const isJson = isJsonRequested(getArgs());
 
 		configureOutput(isJson ? 'json' : undefined, command.name);
 

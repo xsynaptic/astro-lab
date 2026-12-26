@@ -15,6 +15,8 @@ export interface Palette {
 
 type EndEvent = Extract<OutputEvent, { type: 'end' }>;
 
+type LineEvent = Extract<OutputEvent, { type: 'message' | 'nested' | 'output' | 'summary' }>;
+
 type StatusEvent = Extract<OutputEvent, { type: 'status' }>;
 
 type TerminalState = Exclude<StatusState, 'start' | 'stop' | 'update'>;
@@ -103,7 +105,7 @@ export function formatMessage(level: MessageLevel, text: string, palette: Palett
 	}
 }
 
-export function formatSummaryRows(rows: Array<SummaryRow>, palette: Palette) {
+function formatSummaryRows(rows: Array<SummaryRow>, palette: Palette) {
 	const width = Math.max(...rows.map(([label]) => label.length)) + 2;
 
 	return rows.map(([label, value]) => {
@@ -133,4 +135,11 @@ export function formatEnd(event: EndEvent, palette: Palette) {
 	if (event.detail) lines.push(formatMessage('detail', event.detail, palette));
 
 	return lines;
+}
+
+export function formatLines(event: LineEvent, palette: Palette) {
+	if (event.type === 'message') return [formatMessage(event.level, event.text, palette)];
+	if (event.type === 'summary') return formatSummaryRows(event.rows, palette);
+
+	return [event.type === 'nested' ? event.line : event.text];
 }

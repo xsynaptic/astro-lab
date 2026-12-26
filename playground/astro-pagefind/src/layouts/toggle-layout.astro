@@ -2,6 +2,7 @@
 import { getBundlePath } from '@xsynaptic/astro-pagefind/bundle';
 import { ClientRouter } from 'astro:transitions';
 
+import DocumentMeta from '../components/document-meta.astro';
 import pagefindCssUrl from '../styles/pagefind.css?url';
 import '../styles/toggle.css';
 
@@ -16,9 +17,7 @@ const base = import.meta.env.BASE_URL;
 <!doctype html>
 <html lang="en">
 	<head>
-		<meta charset="utf-8" />
-		<meta content="width=device-width, initial-scale=1" name="viewport" />
-		<title>{title} · astro-pagefind playground</title>
+		<DocumentMeta title={title} />
 		<ClientRouter />
 		<style>
 			body {

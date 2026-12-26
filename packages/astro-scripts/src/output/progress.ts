@@ -33,6 +33,7 @@ interface RateSample {
 const renderIntervalMs = 100;
 const rateWindowMs = 10_000;
 
+// fallow-ignore-next-line test-only-export -- The rate is tested without a progress bar
 export function createRateWindow(windowMs = rateWindowMs) {
 	const samples: Array<RateSample> = [];
 

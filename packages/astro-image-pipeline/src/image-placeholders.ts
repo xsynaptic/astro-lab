@@ -67,6 +67,7 @@ function getPlaceholderGrid(aspectRatio: number, pixels: number): ImageDimension
 	};
 }
 
+// fallow-ignore-next-line test-only-export -- A changed key re-renders every placeholder, so the tests pin it
 export function getPlaceholderKey({
 	blur,
 	digest,

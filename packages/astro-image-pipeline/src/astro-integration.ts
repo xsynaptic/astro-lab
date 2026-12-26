@@ -191,11 +191,17 @@ async function writeBuildManifest({
 	);
 }
 
-function createDevImageHandler(
-	getDevImage: ReturnType<typeof createDevImageResolver>,
+interface DevResponse {
+	body: string | Uint8Array;
+	cacheControl: 'no-cache' | 'no-store';
+	contentType: string;
+}
+
+function createDevHandler(
+	resolve: (name: string) => Promise<DevResponse | undefined>,
 	logger: AstroIntegrationLogger,
 ) {
-	return async function serveDevImage(request: IncomingMessage, response: ServerResponse) {
+	return async function serveDev(request: IncomingMessage, response: ServerResponse) {
 		const { pathname } = new URL(request.url ?? '/', 'http://localhost');
 		const name = decodeImageName(pathname);
 
@@ -206,23 +212,40 @@ function createDevImageHandler(
 		}
 
 		try {
-			const filePath = await getDevImage(name);
+			const resolved = await resolve(name);
 
-			if (!filePath) {
+			if (!resolved) {
 				response.statusCode = 404;
 				response.end();
 				return;
 			}
 
-			response.setHeader('Cache-Control', 'no-cache');
-			response.setHeader('Content-Type', getContentType(filePath));
-			response.end(await fs.readFile(filePath));
+			response.setHeader('Cache-Control', resolved.cacheControl);
+			response.setHeader('Content-Type', resolved.contentType);
+			response.end(resolved.body);
 		} catch (error) {
 			logger.error(`${pathname}: ${error instanceof Error ? error.message : String(error)}`);
 			response.statusCode = 500;
 			response.end();
 		}
 	};
+}
+
+function createDevImageHandler(
+	getDevImage: ReturnType<typeof createDevImageResolver>,
+	logger: AstroIntegrationLogger,
+) {
+	return createDevHandler(async (name) => {
+		const filePath = await getDevImage(name);
+
+		if (!filePath) return;
+
+		return {
+			body: await fs.readFile(filePath),
+			cacheControl: 'no-cache',
+			contentType: getContentType(filePath),
+		};
+	}, logger);
 }
 
 function isModuleRunner(value: unknown): value is ModuleRunner {
@@ -273,41 +296,23 @@ function createDevCardHandler({
 }) {
 	const cards = openDevCards();
 
-	return async function serveDevCard(request: IncomingMessage, response: ServerResponse) {
-		const { pathname } = new URL(request.url ?? '/', 'http://localhost');
-		const name = decodeImageName(pathname);
-
-		if (name === undefined) {
-			response.statusCode = 400;
-			response.end();
-			return;
-		}
-
+	return createDevHandler(async (name) => {
 		const card = cards.get(name);
 
-		if (!card) {
-			response.statusCode = 404;
-			response.end();
-			return;
-		}
+		if (!card) return;
 
-		try {
-			const { decode, render } = await loadCardRenderer(runner, rendererPath);
-			const { image, input } = card;
-			const decoded = image
-				? await decode({ ...image, filePath: path.resolve(mediaPath, image.path) })
-				: undefined;
-			const body = await render(input, decoded);
+		const { decode, render } = await loadCardRenderer(runner, rendererPath);
+		const { image, input } = card;
+		const decoded = image
+			? await decode({ ...image, filePath: path.resolve(mediaPath, image.path) })
+			: undefined;
 
-			response.setHeader('Cache-Control', 'no-store');
-			response.setHeader('Content-Type', getContentType(name));
-			response.end(body);
-		} catch (error) {
-			logger.error(`${pathname}: ${error instanceof Error ? error.message : String(error)}`);
-			response.statusCode = 500;
-			response.end();
-		}
-	};
+		return {
+			body: await render(input, decoded),
+			cacheControl: 'no-store',
+			contentType: getContentType(name),
+		};
+	}, logger);
 }
 
 async function isBuiltFrom(storePath: string, mediaPath: string) {

@@ -19,5 +19,7 @@ allowBuilds:
   lefthook: true
   sharp: true
 permissions:
+  fallow:
+    skills: false
   tsdown:
     skills: false

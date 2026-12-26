@@ -1,6 +1,7 @@
 import { icons } from '../shared/icons.js';
 import { html } from './dom-tags.js';
 import { rowHeight } from './tokens.js';
+import { onViewportChange } from './viewport.js';
 
 export interface ComboboxOption {
 	category: string;
@@ -145,8 +146,7 @@ class FontCombobox extends HTMLElement {
 		);
 		this.list.addEventListener('scroll', this.onScroll, { passive: true, signal });
 
-		globalThis.addEventListener('resize', this.reposition, { signal });
-		this.root.addEventListener('scroll', this.reposition, { capture: true, passive: true, signal });
+		onViewportChange(this.root, this.reposition, signal);
 
 		this.applyFilter();
 		if (this.selectedFamily) {

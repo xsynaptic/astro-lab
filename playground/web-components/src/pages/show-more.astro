@@ -1,6 +1,7 @@
 ---
 import '@xsynaptic/web-components/show-more.css';
 
+import ShowMoreTrigger from '../components/show-more-trigger.astro';
 import BaseLayout from '../layouts/base-layout.astro';
 
 const paragraphs = Array.from(
@@ -37,10 +38,7 @@ const cards = [
 					<a href="#tide-tables">Tide tables</a>
 				</p>
 			</div>
-			<button aria-controls="show-more-toggle" data-show-more-trigger type="button">
-				<span data-show-more-label="more">Read more</span>
-				<span data-show-more-label="less">Show less</span>
-			</button>
+			<ShowMoreTrigger controls="show-more-toggle" />
 		</show-more>
 	</section>
 	<section>
@@ -108,10 +106,7 @@ const cards = [
 				</table>
 				<p>{paragraphs[1]}</p>
 			</div>
-			<button aria-controls="show-more-mixed" data-show-more-trigger type="button">
-				<span data-show-more-label="more">Read more</span>
-				<span data-show-more-label="less">Show less</span>
-			</button>
+			<ShowMoreTrigger controls="show-more-mixed" />
 		</show-more>
 	</section>
 	<section>
@@ -122,10 +117,7 @@ const cards = [
 					<img alt="" height="300" src={getSwatchUrl(colour)} width="400" />
 				))}
 			</div>
-			<button aria-controls="show-more-gallery" data-show-more-trigger type="button">
-				<span data-show-more-label="more">Show all photos</span>
-				<span data-show-more-label="less">Show fewer</span>
-			</button>
+			<ShowMoreTrigger controls="show-more-gallery" less="Show fewer" more="Show all photos" />
 		</show-more>
 	</section>
 	<section>
@@ -136,10 +128,7 @@ const cards = [
 					<p>{paragraph}</p>
 				))}
 			</div>
-			<button aria-controls="show-more-short" data-show-more-trigger type="button">
-				<span data-show-more-label="more">Read more</span>
-				<span data-show-more-label="less">Show less</span>
-			</button>
+			<ShowMoreTrigger controls="show-more-short" />
 		</show-more>
 	</section>
 	<section>
@@ -152,10 +141,7 @@ const cards = [
 							<p>{paragraph}</p>
 						))}
 					</div>
-					<button aria-controls={card.id} data-show-more-trigger type="button">
-						<span data-show-more-label="more">More</span>
-						<span data-show-more-label="less">Less</span>
-					</button>
+					<ShowMoreTrigger controls={card.id} less="Less" more="More" />
 				</show-more>
 			))}
 		</div>

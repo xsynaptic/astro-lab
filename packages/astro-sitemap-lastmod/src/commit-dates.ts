@@ -50,6 +50,14 @@ function findRepository(
 	return repository;
 }
 
+function parseHeader(token: string) {
+	const newline = token.indexOf('\n');
+
+	if (newline === -1) return { date: token.slice(dateMarker.length) };
+
+	return { date: token.slice(dateMarker.length, newline), filePath: token.slice(newline + 1) };
+}
+
 // Headers are found by position, since a filename can start with the marker too
 function parseLog(stdout: string) {
 	const dates = new Map<string, string>();
@@ -65,11 +73,11 @@ function parseLog(stdout: string) {
 		let filePath = token;
 
 		if (isHeaderNext) {
-			const newline = token.indexOf('\n');
+			const header = parseHeader(token);
 
-			currentDate = token.slice(dateMarker.length, newline === -1 ? undefined : newline);
-			filePath = newline === -1 ? '' : token.slice(newline + 1);
-			isHeaderNext = newline === -1;
+			currentDate = header.date;
+			filePath = header.filePath ?? '';
+			isHeaderNext = header.filePath === undefined;
 		}
 
 		if (!filePath || !currentDate) continue;

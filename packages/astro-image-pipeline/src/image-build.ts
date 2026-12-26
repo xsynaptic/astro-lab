@@ -40,6 +40,7 @@ interface SourceState {
 	pages: number;
 }
 
+// fallow-ignore-next-line test-only-export -- A changed key re-renders every image, so the tests pin it
 export function getRenditionKey({
 	digest,
 	encoding,

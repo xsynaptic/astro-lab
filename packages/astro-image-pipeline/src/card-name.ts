@@ -66,6 +66,7 @@ function canonicalizeObject(value: CardObject): CardObject {
 	return Object.fromEntries(entries);
 }
 
+// fallow-ignore-next-line test-only-export -- Key order is tested apart from the name hash
 export function canonicalizeCard({ image, input }: Omit<CardRequest, 'id'>): Card {
 	const canonicalInput = canonicalizeObject(input);
 

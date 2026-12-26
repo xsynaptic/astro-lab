@@ -148,6 +148,28 @@ export function getBodyLineOffset(entry: ContentEntry, rootPath: string) {
 	return source.slice(0, bodyIndex).split('\n').length - 1;
 }
 
+function locateEntryTags(
+	entry: ContentEntry,
+	names: ReadonlyArray<string>,
+	rootPath: string,
+): Array<LocatedTag> {
+	if (!entry.body) return [];
+
+	const tags = findComponentTags(entry.body, names);
+
+	if (tags.length === 0) return [];
+
+	const location = getLocation(entry);
+	const lines = entry.body.split('\n');
+	const lineOffset = getBodyLineOffset(entry, rootPath);
+
+	return tags.map((tag) => ({
+		context: lines[tag.lineNumber - 1]?.trim() ?? '',
+		location: `${location}:${String(tag.lineNumber + lineOffset)}`,
+		tag,
+	}));
+}
+
 function findLocatedTags(
 	entries: ReadonlyArray<ContentEntry>,
 	names: ReadonlyArray<string>,
@@ -156,30 +178,14 @@ function findLocatedTags(
 	const located: LocatedTags = { issues: [], tags: [] };
 
 	for (const entry of entries) {
-		if (!entry.body) continue;
-
-		const location = getLocation(entry);
-		let tags: Array<ComponentTag>;
-
 		try {
-			tags = findComponentTags(entry.body, names);
+			located.tags.push(...locateEntryTags(entry, names, rootPath));
 		} catch (error) {
 			if (error instanceof UserError) throw error;
 
-			located.issues.push({ location, message: `MDX failed to parse: ${formatError(error)}` });
-			continue;
-		}
-
-		if (tags.length === 0) continue;
-
-		const lines = entry.body.split('\n');
-		const lineOffset = getBodyLineOffset(entry, rootPath);
-
-		for (const tag of tags) {
-			located.tags.push({
-				context: lines[tag.lineNumber - 1]?.trim() ?? '',
-				location: `${location}:${String(tag.lineNumber + lineOffset)}`,
-				tag,
+			located.issues.push({
+				location: getLocation(entry),
+				message: `MDX failed to parse: ${formatError(error)}`,
 			});
 		}
 	}

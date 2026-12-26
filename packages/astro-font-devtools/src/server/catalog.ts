@@ -17,22 +17,34 @@ const adapters: Record<ProviderName, () => Promise<Array<CatalogFont>>> = {
 
 const buildCatalog = memoizeByProviders(assembleCatalog);
 
-export async function assembleCatalog(providers: Array<ProviderName>): Promise<Array<CatalogFont>> {
-	const [results, popularity] = await Promise.all([
-		Promise.allSettled(providers.map((name) => adapters[name]())),
-		loadPopularityMap(),
-	]);
-
+function warnFailedProviders(
+	providers: ReadonlyArray<ProviderName>,
+	results: ReadonlyArray<PromiseSettledResult<unknown>>,
+) {
 	for (const [index, result] of results.entries()) {
-		if (result.status !== 'rejected') {
-			continue;
-		}
+		if (result.status !== 'rejected') continue;
 
 		const reason = result.reason instanceof Error ? result.reason.message : 'unknown';
 		console.warn(
 			`[astro-font-devtools] ${providers[index] ?? 'provider'} catalog failed: ${reason}`,
 		);
 	}
+}
+
+function addMissing<Value>(target: Array<Value>, values: ReadonlyArray<Value>) {
+	for (const value of values) {
+		if (!target.includes(value)) target.push(value);
+	}
+}
+
+// fallow-ignore-next-line test-only-export -- The merge is tested apart from the HTTP handler
+export async function assembleCatalog(providers: Array<ProviderName>): Promise<Array<CatalogFont>> {
+	const [results, popularity] = await Promise.all([
+		Promise.allSettled(providers.map((name) => adapters[name]())),
+		loadPopularityMap(),
+	]);
+
+	warnFailedProviders(providers, results);
 
 	const lists = results
 		.filter(
@@ -48,25 +60,12 @@ export async function assembleCatalog(providers: Array<ProviderName>): Promise<A
 	for (const font of lists.flat()) {
 		const existing = byFamily.get(font.family);
 		if (existing) {
-			for (const provider of font.providers) {
-				if (!existing.providers.includes(provider)) existing.providers.push(provider);
-			}
-
-			for (const script of font.scripts) {
-				if (!existing.scripts.includes(script)) existing.scripts.push(script);
-			}
-
+			addMissing(existing.providers, font.providers);
+			addMissing(existing.scripts, font.scripts);
 			continue;
 		}
 
-		if (font.popularity === undefined) {
-			const joined = popularity.get(font.family);
-
-			if (joined) {
-				font.popularity = joined.popularity;
-				font.trending = joined.trending;
-			}
-		}
+		if (font.popularity === undefined) Object.assign(font, popularity.get(font.family));
 
 		byFamily.set(font.family, font);
 	}

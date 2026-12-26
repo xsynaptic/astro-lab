@@ -1,13 +1,11 @@
 import type { Options as RehypeSanitizeOptions } from 'rehype-sanitize';
 
-import { hash } from 'ohash';
 import rehypeParse from 'rehype-parse';
 import rehypeSanitize from 'rehype-sanitize';
 import rehypeStringify from 'rehype-stringify';
 import { unified } from 'unified';
 
-// Cache frozen processors by options hash
-const processorCache = new Map<string, unknown>();
+import { cacheProcessor } from './processor-cache.js';
 
 export function sanitizeHtml(input: string, options?: RehypeSanitizeOptions): string {
 	const processor = getProcessor(options);
@@ -28,15 +26,4 @@ function createProcessor(options?: RehypeSanitizeOptions) {
 		.freeze();
 }
 
-function getProcessor(options?: RehypeSanitizeOptions) {
-	const cacheKey = options ? hash(options) : '';
-
-	let processor = processorCache.get(cacheKey);
-
-	if (!processor) {
-		processor = createProcessor(options);
-		processorCache.set(cacheKey, processor);
-	}
-
-	return processor as ReturnType<typeof createProcessor>;
-}
+const getProcessor = cacheProcessor(createProcessor);

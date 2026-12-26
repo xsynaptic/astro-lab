@@ -64,8 +64,14 @@ class ShareQrDialog {
 		polyfillLightDismiss(this.dialog, signal);
 	}
 
-	async load() {
-		if (!this.#image.getAttribute('src')) this.#image.src = await createQrSource(this.#url);
+	async open(host: HTMLDialogElement | undefined, onError: () => void) {
+		try {
+			if (!this.#image.getAttribute('src')) this.#image.src = await createQrSource(this.#url);
+
+			if (host?.open && this.dialog.isConnected) this.dialog.showModal();
+		} catch {
+			onError();
+		}
 	}
 }
 

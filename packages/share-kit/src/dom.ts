@@ -100,7 +100,7 @@ export function polyfillLightDismiss(dialog: HTMLDialogElement, signal: AbortSig
 	);
 }
 
-export const radioKeys: Partial<Record<string, (index: number, count: number) => number>> = {
+const radioKeys: Partial<Record<string, (index: number, count: number) => number>> = {
 	ArrowDown: (index, count) => (index + 1) % count,
 	ArrowLeft: (index, count) => (index - 1 + count) % count,
 	ArrowRight: (index, count) => (index + 1) % count,
@@ -108,3 +108,24 @@ export const radioKeys: Partial<Record<string, (index: number, count: number) =>
 	End: (_index, count) => count - 1,
 	Home: () => 0,
 };
+
+export function getNextRadio({ key, target }: KeyboardEvent, root: HTMLElement) {
+	const move = radioKeys[key];
+
+	if (!move || !(target instanceof HTMLElement) || target.role !== 'radio') return;
+
+	const radios = [...root.querySelectorAll<HTMLElement>('[role="radio"]')];
+
+	return radios[move(radios.indexOf(target), radios.length)];
+}
+
+export function isKeyOf<Key extends string>(record: Record<Key, unknown>, key: string): key is Key {
+	return Object.hasOwn(record, key);
+}
+
+// A classic script in the head defines the element before its children are parsed
+export function onDocumentParsed(listener: () => void) {
+	if (document.readyState !== 'loading') return;
+
+	document.addEventListener('DOMContentLoaded', listener, { once: true });
+}

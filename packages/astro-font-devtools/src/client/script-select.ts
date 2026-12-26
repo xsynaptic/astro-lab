@@ -1,5 +1,6 @@
 import { html } from './dom-tags.js';
 import { scriptLabel } from './scripts.js';
+import { onViewportChange } from './viewport.js';
 
 const minPanelHeight = 140;
 
@@ -104,8 +105,7 @@ class FontScriptSelect extends HTMLElement {
 		);
 
 		document.addEventListener('click', this.onDocumentClick, { capture: true, signal });
-		globalThis.addEventListener('resize', this.reposition, { signal });
-		this.root.addEventListener('scroll', this.reposition, { capture: true, passive: true, signal });
+		onViewportChange(this.root, this.reposition, signal);
 
 		this.renderList();
 		this.updateTrigger();

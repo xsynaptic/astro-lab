@@ -82,89 +82,10 @@ export const extract: ImagorExtractor = (url, options) => {
 	const path = mount?.path ?? normaliseSource(url, baseURL);
 	if (path === '') return null;
 
-	const segments = path.split('/');
-	const operations: ImagorOperations = {};
-	let index = 0;
+	const segments = createSegmentReader(path.split('/'));
+	const operations = readOperations(segments);
 
-	// `unsafe` is imagor's unsigned-mode marker, not an operation, so skip it
-	if (segments[index] === 'unsafe') index += 1;
-
-	const trimToken = segments[index];
-	if (trimToken !== undefined && trimRegex.test(trimToken)) {
-		applyTrim(operations, trimToken);
-		index += 1;
-	}
-
-	const cropToken = segments[index];
-	if (cropToken !== undefined && cropRegex.test(cropToken)) {
-		applyCrop(operations, cropToken);
-		index += 1;
-	}
-
-	let fitToken: string | undefined;
-	const fitCandidate = segments[index];
-	if (fitCandidate !== undefined && fitRegex.test(fitCandidate)) {
-		fitToken = fitCandidate;
-		index += 1;
-	}
-
-	let isStretchSeen = false;
-	if (segments[index] === 'stretch') {
-		isStretchSeen = true;
-		index += 1;
-	}
-
-	const dimensionsToken = segments[index];
-	if (dimensionsToken !== undefined && dimensionsRegex.test(dimensionsToken)) {
-		applyDimensions(operations, dimensionsToken);
-		index += 1;
-	}
-
-	const paddingToken = segments[index];
-	if (paddingToken !== undefined && paddingRegex.test(paddingToken)) {
-		applyPadding(operations, paddingToken);
-		index += 1;
-	}
-
-	const hAlignToken = segments[index];
-	if (hAlignToken === 'left' || hAlignToken === 'right' || hAlignToken === 'center') {
-		operations.hAlign = hAlignToken;
-		index += 1;
-	}
-
-	const vAlignToken = segments[index];
-	if (vAlignToken === 'top' || vAlignToken === 'bottom' || vAlignToken === 'middle') {
-		operations.vAlign = vAlignToken;
-		index += 1;
-	}
-
-	if (segments[index] === 'smart') {
-		operations.smart = true;
-		index += 1;
-	}
-
-	let filters: Record<string, string> = {};
-	const filterToken = segments[index];
-	if (filterToken?.startsWith('filters:')) {
-		filters = parseFilters(filterToken.slice('filters:'.length));
-		index += 1;
-	}
-
-	if (filters.quality !== undefined) {
-		operations.quality = Number(filters.quality);
-		delete filters.quality;
-	}
-	if (filters.format !== undefined) {
-		operations.format = filters.format;
-		delete filters.format;
-	}
-
-	resolveFit(operations, fitToken, isStretchSeen, filters.no_upscale !== undefined);
-	if (operations.fit === 'inside') delete filters.no_upscale;
-
-	if (Object.keys(filters).length > 0) operations.filters = filters;
-
-	const src = decodeSource(segments.slice(index).join('/'));
+	const src = decodeSource(segments.readRest());
 	if (src === '') return null;
 
 	return {
@@ -173,6 +94,73 @@ export const extract: ImagorExtractor = (url, options) => {
 		options: baseURL === undefined ? {} : { baseURL },
 	};
 };
+
+function createSegmentReader(segments: ReadonlyArray<string>) {
+	let index = 0;
+
+	return {
+		readRest: () => segments.slice(index).join('/'),
+		takeMatch(pattern: RegExp) {
+			const segment = segments[index];
+			if (segment === undefined || !pattern.test(segment)) return undefined;
+			index += 1;
+			return segment;
+		},
+		takeOneOf<const Value extends string>(values: ReadonlyArray<Value>) {
+			const value = values.find((candidate) => candidate === segments[index]);
+			if (value !== undefined) index += 1;
+			return value;
+		},
+	};
+}
+
+function readOperations(segments: ReturnType<typeof createSegmentReader>): ImagorOperations {
+	const operations: ImagorOperations = {};
+
+	// `unsafe` is imagor's unsigned-mode marker, not an operation, so skip it
+	segments.takeOneOf(['unsafe']);
+
+	const trimToken = segments.takeMatch(trimRegex);
+	if (trimToken !== undefined) applyTrim(operations, trimToken);
+
+	const cropToken = segments.takeMatch(cropRegex);
+	if (cropToken !== undefined) applyCrop(operations, cropToken);
+
+	const fitToken = segments.takeMatch(fitRegex);
+	const isStretchSeen = segments.takeOneOf(['stretch']) !== undefined;
+
+	const dimensionsToken = segments.takeMatch(dimensionsRegex);
+	if (dimensionsToken !== undefined) applyDimensions(operations, dimensionsToken);
+
+	const paddingToken = segments.takeMatch(paddingRegex);
+	if (paddingToken !== undefined) applyPadding(operations, paddingToken);
+
+	const hAlign = segments.takeOneOf(['left', 'right', 'center']);
+	if (hAlign !== undefined) operations.hAlign = hAlign;
+
+	const vAlign = segments.takeOneOf(['top', 'bottom', 'middle']);
+	if (vAlign !== undefined) operations.vAlign = vAlign;
+
+	if (segments.takeOneOf(['smart']) !== undefined) operations.smart = true;
+
+	const filterToken = segments.takeMatch(/^filters:/) ?? '';
+	const filters = parseFilters(filterToken.slice('filters:'.length));
+
+	resolveFit(operations, fitToken, isStretchSeen, filters.no_upscale !== undefined);
+	applyFilters(operations, filters);
+
+	return operations;
+}
+
+function applyFilters(
+	operations: ImagorOperations,
+	{ format, quality, ...filters }: Record<string, string>,
+): void {
+	if (quality !== undefined) operations.quality = Number(quality);
+	if (format !== undefined) operations.format = format;
+	if (operations.fit === 'inside') delete filters.no_upscale;
+	if (Object.keys(filters).length > 0) operations.filters = filters;
+}
 
 export const transform: TransformerFunction<ImagorOperations, ImagorOptions> = (
 	src,

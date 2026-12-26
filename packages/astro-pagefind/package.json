@@ -71,7 +71,7 @@
 		"@pagefind/component-ui": "^1.6.0",
 		"@playwright/test": "^1.66.1",
 		"@types/node": "^24.19.5",
-		"astro": "^7.5.2",
+		"astro": "^7.5.3",
 		"pagefind": "^1.6.0"
 	}
 }

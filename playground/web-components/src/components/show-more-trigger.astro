@@ -1,0 +1,14 @@
+---
+interface Props {
+	controls: string;
+	less?: string;
+	more?: string;
+}
+
+const { controls, less = 'Show less', more = 'Read more' } = Astro.props;
+---
+
+<button aria-controls={controls} data-show-more-trigger type="button">
+	<span data-show-more-label="more">{more}</span>
+	<span data-show-more-label="less">{less}</span>
+</button>

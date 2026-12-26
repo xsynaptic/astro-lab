@@ -72,6 +72,10 @@ function findBuild(builds: ReadonlyArray<NamedBuild>, storePath: string, buildId
 	return build;
 }
 
+function isNamedBefore({ namedAt }: FileRecord, date: Date) {
+	return namedAt === undefined || Date.parse(namedAt) < date.getTime();
+}
+
 function stampNamedAt(
 	records: ReadonlyMap<string, FileRecord>,
 	builds: ReadonlyArray<NamedBuild>,
@@ -84,9 +88,7 @@ function stampNamedAt(
 
 			if (!record) continue;
 
-			if (record.namedAt === undefined || Date.parse(record.namedAt) < build.writtenAt.getTime()) {
-				record.namedAt = build.writtenAt.toISOString();
-			}
+			if (isNamedBefore(record, build.writtenAt)) record.namedAt = build.writtenAt.toISOString();
 		}
 	}
 
@@ -95,21 +97,27 @@ function stampNamedAt(
 	}
 }
 
+function getLiveSources(live: NamedBuild['names']) {
+	const sources = new Map<string, string>();
+
+	for (const [name, sourcePath] of Object.entries(live.renditions)) {
+		const stem = parseRenditionName(name)?.stem;
+
+		if (stem !== undefined) sources.set(stem, sourcePath);
+	}
+
+	return sources;
+}
+
 async function findSupersededRenditions(
 	storePath: string,
 	records: ReadonlyMap<string, FileRecord>,
 	live: NamedBuild['names'],
 ) {
-	const liveSources = new Map<string, string>();
+	const liveSources = getLiveSources(live);
 	const digests = new Map<string, string | undefined>();
 	const superseded = new Set<string>();
 	const fingerprints = createSourceFingerprints(storePath);
-
-	for (const [name, sourcePath] of Object.entries(live.renditions)) {
-		const stem = parseRenditionName(name)?.stem;
-
-		if (stem !== undefined) liveSources.set(stem, sourcePath);
-	}
 
 	async function readDigest(sourcePath: string) {
 		if (!digests.has(sourcePath)) {
@@ -121,19 +129,19 @@ async function findSupersededRenditions(
 		return digests.get(sourcePath);
 	}
 
+	async function isSuperseded(name: string, source: NonNullable<FileRecord['source']>) {
+		const stem = parseRenditionName(name)?.stem;
+		const liveSource = stem === undefined ? undefined : liveSources.get(stem);
+
+		if (liveSource !== undefined && liveSource !== source.path) return true;
+
+		return (await readDigest(source.path)) !== source.digest;
+	}
+
 	try {
 		for (const [name, { source }] of records) {
 			if (!source || Object.hasOwn(live.renditions, name)) continue;
-
-			const stem = parseRenditionName(name)?.stem;
-			const liveSource = stem === undefined ? undefined : liveSources.get(stem);
-
-			if (liveSource !== undefined && liveSource !== source.path) {
-				superseded.add(name);
-				continue;
-			}
-
-			if ((await readDigest(source.path)) !== source.digest) superseded.add(name);
+			if (await isSuperseded(name, source)) superseded.add(name);
 		}
 	} finally {
 		fingerprints.close();

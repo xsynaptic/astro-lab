@@ -1,10 +1,7 @@
-import type { ShareCapability } from './actions.js';
-import type { ShareOutcome } from './assets.js';
 import type { ShareKitActionKind, ShareKitDestination } from './destinations.js';
 import type { ShareIconSource } from './icons.js';
-import type { ShareKitParts } from './render.js';
+import type { ShareSelection } from './selection.js';
 import type { ShareKitStrings } from './strings.js';
-import type { ShareKitAction, ShareKitActionDetail, ShareKitPayload } from './types.js';
 
 import {
 	clearOpenHash,
@@ -15,33 +12,32 @@ import {
 } from './actions.js';
 import { ShareAssetFiles } from './assets.js';
 import { fitCaption } from './caption.js';
-import { getDestinationUrl, getPrimaryAction } from './destinations.js';
-import { patchIcons, polyfillLightDismiss, radioKeys } from './dom.js';
+import {
+	getNextRadio,
+	isKeyOf,
+	onDocumentParsed,
+	patchIcons,
+	polyfillLightDismiss,
+} from './dom.js';
 import { ShareFeedback } from './feedback.js';
-import { getSuggestedImage } from './formats.js';
 import { getShareAssets, getShareDestinations, readSharePayload } from './payload.js';
 import { createShareQr } from './qr.js';
 import { renderShareKit } from './render.js';
+import {
+	getComposerUrl,
+	getLoadedAssets,
+	getPrefetchAsset,
+	getSelectedAction,
+	getSelectedUrl,
+	getSuggestedAsset,
+} from './selection.js';
 import { createNumberFormat, getShareStrings, shareKitStringDefaults } from './strings.js';
 import { syncCaptionView, syncDestinationView } from './sync.js';
-import { shareKitActionEventName } from './types.js';
-
-type SettledAction = 'save' | 'share' | 'share-link' | 'share-text';
+import { createShareTracker } from './tracker.js';
 
 const triggerIntentEvents = ['focusin', 'pointerdown', 'pointerover'] as const;
 
-const outcomeMessages = {
-	error: 'error',
-	retry: 'retry',
-	saved: 'saved',
-	unsaved: 'saveError',
-} as const satisfies Partial<Record<ShareOutcome, keyof ShareKitStrings<string>>>;
-
 let dialogCount = 0;
-
-function isKeyOf<Key extends string>(record: Record<Key, unknown>, key: string): key is Key {
-	return Object.hasOwn(record, key);
-}
 
 // Server rendering has no `HTMLElement`; the stand-in lets the module load there and is never constructed
 const BaseElement =
@@ -55,21 +51,21 @@ export abstract class ShareKitElement extends BaseElement {
 	#abortController: AbortController | undefined;
 	#actions = {
 		close: () => {
-			this.#parts?.dialog.close();
+			this.#selection.parts?.dialog.close();
 		},
 		copy: (button: HTMLElement, tile?: HTMLElement) => {
 			if (!tile) return;
 
-			this.#track('copy', tile);
+			this.#tracker.track('copy', tile);
 			void this.#feedback?.copyImage(this.#files?.load(tile) ?? Promise.resolve(undefined), button);
 		},
 		'copy-caption': (button: HTMLElement) => {
-			this.#track('copy-caption');
+			this.#tracker.track('copy-caption');
 			void this.#copyCaption(button);
 		},
 		'copy-link': (button: HTMLElement) => {
-			this.#track('copy-link');
-			void this.#feedback?.copyText(this.#getUrl(), button);
+			this.#tracker.track('copy-link');
+			void this.#feedback?.copyText(getSelectedUrl(this.#selection), button);
 		},
 		destination: (button: HTMLElement) => {
 			const destination = this.#getRendered(button.dataset.shareKitDestination);
@@ -77,29 +73,30 @@ export abstract class ShareKitElement extends BaseElement {
 			if (!destination) return;
 
 			this.#selectDestination(destination);
-			this.#track('destination');
+			this.#tracker.track('destination');
 		},
 		primary: () => {
-			this.#primaryActions[this.#getPrimaryAction()]();
+			this.#primaryActions[getSelectedAction(this.#selection)]();
 		},
 		qr: () => {
-			void this.#openQr();
+			this.#tracker.track('qr');
+			void this.#qr?.open(this.#selection.parts?.dialog, () =>
+				this.#feedback?.announce(this.#strings.error),
+			);
 		},
 		// Reset goes inert, which would drop focus to the page
 		reset: () => {
 			this.#isCaptionEdited = false;
 			this.#syncDestination();
-			this.#parts?.caption.focus();
+			this.#selection.parts?.caption.focus();
 		},
 		save: (_button: HTMLElement, tile?: HTMLElement) => {
-			if (tile) void this.#settle('save', this.#files?.save(tile), tile);
+			if (tile) void this.#tracker.settle('save', this.#files?.save(tile), tile);
 		},
 		share: (_button: HTMLElement, tile?: HTMLElement) => {
-			if (tile) void this.#settle('share', this.#files?.share([tile]), tile);
+			if (tile) void this.#tracker.settle('share', this.#files?.share([tile]), tile);
 		},
 	};
-	#capabilities = new Set<ShareCapability>();
-	#destination: ShareKitDestination<string> | undefined;
 	#destinations: ReadonlyArray<ShareKitDestination<string>> | undefined;
 	#feedback: ShareFeedback | undefined;
 	#files: ShareAssetFiles | undefined;
@@ -107,53 +104,46 @@ export abstract class ShareKitElement extends BaseElement {
 	#isIconsRequested = false;
 	#isOver = false;
 	#numberFormat = new Intl.NumberFormat();
-	#parts: ShareKitParts | undefined;
-	#payload: ShareKitPayload<string> | undefined;
 	#primaryActions = {
 		'copy-caption': () => {
-			this.#track('copy-caption');
+			this.#tracker.track('copy-caption');
 			void this.#copyCaption();
 		},
 		// The composer can't always take the text, so it rides along on the clipboard
 		'open-composer': () => {
-			const href = this.#getComposerUrl();
+			const href = getComposerUrl(this.#selection);
 
 			if (!href) return;
 
-			this.#track('open-composer');
+			this.#tracker.track('open-composer');
 			void this.#copyCaption();
 			openComposer(href);
 		},
 		'save-image': () => {
-			const tile = this.#getSuggestedAsset();
-
-			if (!tile) return;
-
-			void this.#copyCaption();
-			void this.#settle('save', this.#files?.save(tile), tile);
+			this.#settleSuggested('save');
 		},
-		// Both start inside the tap, before any await, or the browser refuses one of them
 		'share-image': () => {
-			const tile = this.#getSuggestedAsset();
-
-			if (!tile) return;
-
-			void this.#copyCaption();
-			void this.#settle('share', this.#files?.share([tile]), tile);
+			this.#settleSuggested('share');
 		},
 		// The platform's app drops shared text too, so the caption rides on the clipboard as with an image
 		'share-link': () => {
 			void this.#copyCaption();
-			void this.#settle('share-link', shareData({ url: this.#getUrl() }));
+			void this.#tracker.settle('share-link', shareData({ url: getSelectedUrl(this.#selection) }));
 		},
 		'share-text': () => {
-			const text = this.#parts?.caption.value;
+			const text = this.#selection.parts?.caption.value;
 
-			if (text) void this.#settle('share-text', shareData({ text }));
+			if (text) void this.#tracker.settle('share-text', shareData({ text }));
 		},
 	} satisfies Record<ShareKitActionKind, () => void>;
 	#qr: ReturnType<typeof createShareQr>;
+	#selection: ShareSelection = { capabilities: new Set() };
 	#strings: ShareKitStrings<string> = shareKitStringDefaults;
+	#tracker = createShareTracker(
+		this,
+		() => this.#selection.destination,
+		(message) => this.#feedback?.announce(this.#strings[message]),
+	);
 
 	connectedCallback() {
 		if (this.#abortController) return;
@@ -161,7 +151,9 @@ export abstract class ShareKitElement extends BaseElement {
 		const payload = readSharePayload(this);
 
 		if (!payload) {
-			this.#retryWhenParsed();
+			onDocumentParsed(() => {
+				if (this.isConnected) this.connectedCallback();
+			});
 			return;
 		}
 
@@ -171,17 +163,17 @@ export abstract class ShareKitElement extends BaseElement {
 
 		this.#abortController = new AbortController();
 		this.#destinations = destinations;
-		this.#payload = { ...payload, assets: getShareAssets(payload.assets) };
+		this.#selection.payload = { ...payload, assets: getShareAssets(payload.assets) };
 		this.#strings = getShareStrings(payload.strings ?? {}, new Set(this.catalogue.keys()));
 		this.#numberFormat = createNumberFormat(payload.locale);
-		this.#feedback = new ShareFeedback(() => this.#parts?.status, this.#strings);
+		this.#feedback = new ShareFeedback(() => this.#selection.parts?.status, this.#strings);
 
 		const { signal } = this.#abortController;
 
-		this.#capabilities = new Set(getShareCapabilities(this.dataset.can));
+		this.#selection.capabilities = new Set(getShareCapabilities(this.dataset.can));
 		this.#files = new ShareAssetFiles({
-			canShare: this.#capabilities.has('files'),
-			getSource: (tile) => this.#parts?.assets.get(tile),
+			canShare: this.#selection.capabilities.has('files'),
+			getSource: (tile) => this.#selection.parts?.assets.get(tile),
 			signal,
 		});
 
@@ -207,8 +199,8 @@ export abstract class ShareKitElement extends BaseElement {
 	}
 
 	disconnectedCallback() {
-		this.#parts?.dialog.remove();
-		this.#parts = undefined;
+		this.#selection.parts?.dialog.remove();
+		this.#selection.parts = undefined;
 		this.#qr = undefined;
 		this.#abortController?.abort();
 		this.#abortController = undefined;
@@ -216,8 +208,7 @@ export abstract class ShareKitElement extends BaseElement {
 		this.#feedback = undefined;
 		this.#files?.dispose();
 		this.#files = undefined;
-		this.#destination = undefined;
-		this.#destinations = undefined;
+		this.#selection.destination = undefined;
 		this.#isCaptionEdited = false;
 		this.#isIconsRequested = false;
 		this.#isOver = false;
@@ -225,7 +216,7 @@ export abstract class ShareKitElement extends BaseElement {
 
 	// A failed write selects the caption, so it is ready to copy by hand once the reader is back
 	async #copyCaption(button?: HTMLElement) {
-		const parts = this.#parts;
+		const parts = this.#selection.parts;
 
 		if (!parts) return;
 
@@ -234,90 +225,8 @@ export abstract class ShareKitElement extends BaseElement {
 		await this.#feedback?.copyText(parts.caption.value, button, fallback);
 	}
 
-	#dispatch(detail: ShareKitActionDetail) {
-		this.dispatchEvent(
-			new CustomEvent(shareKitActionEventName, { bubbles: true, composed: true, detail }),
-		);
-	}
-
-	#getAssets() {
-		return (this.#parts?.tiles ?? []).filter((tile) => tile.dataset.shareKitState !== 'failed');
-	}
-
-	// `?:` rejects an explicit `undefined`, so the optional fields are spread in only when present
-	#getComposerUrl() {
-		const parts = this.#parts;
-		const payload = this.#payload;
-		const composer = this.#destination?.composer;
-
-		if (!parts || !payload || !composer) return;
-
-		const suggested = this.#getSuggestedAsset();
-		const media = suggested ? parts.assets.get(suggested)?.src : undefined;
-
-		return composer({
-			...(payload.description === undefined ? {} : { description: payload.description }),
-			device: this.#getDevice(),
-			...(media === undefined ? {} : { media: new URL(media, location.href).href }),
-			text: parts.caption.value,
-			title: payload.title,
-			url: this.#getUrl(),
-		});
-	}
-
-	#getDetail(action: ShareKitAction, tile?: HTMLElement) {
-		if (!this.#destination) return;
-
-		const detail: ShareKitActionDetail = { action, destination: this.#destination.id };
-
-		if (tile?.dataset.shareKitAsset) detail.asset = tile.dataset.shareKitAsset;
-
-		return detail;
-	}
-
-	#getDevice() {
-		return this.#capabilities.has('mobile') ? 'mobile' : 'desktop';
-	}
-
-	#getPrimaryAction() {
-		const destination = this.#destination;
-
-		if (!destination) return 'copy-caption';
-
-		return getPrimaryAction(destination.actions[this.#getDevice()], {
-			canShareFiles: this.#capabilities.has('files'),
-			canShareText: this.#capabilities.has('link'),
-			composerUrl: this.#getComposerUrl(),
-			hasSuggestedImage: this.#getSuggestedAsset() !== undefined,
-		});
-	}
-
 	#getRendered(id: string | undefined) {
-		if (!id) return;
-
 		return this.#destinations?.find((destination) => destination.id === id);
-	}
-
-	#getSuggestedAsset() {
-		const parts = this.#parts;
-		const destination = this.#destination;
-
-		if (!parts || !destination) return;
-
-		const tiles = this.#getAssets();
-		const assets = tiles.flatMap((tile) => parts.assets.get(tile) ?? []);
-		const suggested = getSuggestedImage(assets, destination.images);
-
-		return tiles.find((tile) => parts.assets.get(tile) === suggested);
-	}
-
-	#getUrl() {
-		const payload = this.#payload;
-		const destination = this.#destination;
-
-		if (!payload || !destination) return payload?.url ?? '';
-
-		return getDestinationUrl(payload.url, destination, payload.settings.utmMedium);
 	}
 
 	#handleClick = (event: MouseEvent) => {
@@ -342,7 +251,7 @@ export abstract class ShareKitElement extends BaseElement {
 	};
 
 	#handleClose = () => {
-		clearOpenHash(this.#payload?.settings.openHash);
+		clearOpenHash(this.#selection.payload?.settings.openHash);
 	};
 
 	#handleHashChange = () => {
@@ -350,18 +259,13 @@ export abstract class ShareKitElement extends BaseElement {
 	};
 
 	#handleInput = (event: Event) => {
-		if (event.target === this.#parts?.caption) this.#isCaptionEdited = true;
+		if (event.target === this.#selection.parts?.caption) this.#isCaptionEdited = true;
 
 		this.#syncCaption();
 	};
 
 	#handleKeydown = (event: KeyboardEvent) => {
-		const move = radioKeys[event.key];
-
-		if (!move || !(event.target instanceof HTMLElement) || event.target.role !== 'radio') return;
-
-		const radios = [...this.querySelectorAll<HTMLElement>('[role="radio"]')];
-		const next = radios[move(radios.indexOf(event.target), radios.length)];
+		const next = getNextRadio(event, this);
 		const destination = this.#getRendered(next?.dataset.shareKitDestination);
 
 		if (!next || !destination) return;
@@ -396,7 +300,7 @@ export abstract class ShareKitElement extends BaseElement {
 
 		this.#isIconsRequested = true;
 		void this.iconSource.load().then((icons) => {
-			if (!signal.aborted && this.#parts) patchIcons(this.#parts.dialog, icons);
+			if (!signal.aborted && this.#selection.parts) patchIcons(this.#selection.parts.dialog, icons);
 		});
 	}
 
@@ -416,29 +320,16 @@ export abstract class ShareKitElement extends BaseElement {
 		});
 	}
 
-	async #openQr() {
-		const qr = this.#qr;
-
-		this.#track('qr');
-
-		if (!qr) return;
-
-		try {
-			await qr.load();
-
-			if (this.#parts?.dialog.open) qr.dialog.showModal();
-		} catch {
-			this.#feedback?.announce(this.#strings.error);
-		}
-	}
-
 	#ownsOpenHash() {
-		const openHash = this.#payload?.settings.openHash;
+		const openHash = this.#selection.payload?.settings.openHash;
 
 		if (!isOpenHash(openHash)) return false;
 
 		for (const element of document.querySelectorAll(this.localName)) {
-			if (element instanceof ShareKitElement && element.#payload?.settings.openHash === openHash) {
+			if (
+				element instanceof ShareKitElement &&
+				element.#selection.payload?.settings.openHash === openHash
+			) {
 				return element === this;
 			}
 		}
@@ -446,17 +337,8 @@ export abstract class ShareKitElement extends BaseElement {
 		return false;
 	}
 
-	// The primary button shares the suggested image on a phone, so only that file is fetched ahead
-	#prefetch() {
-		if (!this.#capabilities.has('files') || !this.#capabilities.has('mobile')) return;
-
-		const tile = this.#getSuggestedAsset();
-
-		if (tile) void this.#files?.load(tile);
-	}
-
 	#render() {
-		const payload = this.#payload;
+		const { payload } = this.#selection;
 		const destinations = this.#destinations;
 		const signal = this.#abortController?.signal;
 
@@ -468,7 +350,7 @@ export abstract class ShareKitElement extends BaseElement {
 
 		const id = `share-kit-${String(dialogCount)}`;
 		const parts = renderShareKit({
-			capabilities: this.#capabilities,
+			capabilities: this.#selection.capabilities,
 			destinations,
 			icons,
 			id,
@@ -478,7 +360,7 @@ export abstract class ShareKitElement extends BaseElement {
 		});
 
 		this.#qr = createShareQr({
-			capabilities: this.#capabilities,
+			capabilities: this.#selection.capabilities,
 			closeIcon: icons.close,
 			id: `${id}-qr`,
 			payload,
@@ -491,41 +373,22 @@ export abstract class ShareKitElement extends BaseElement {
 		parts.dialog.addEventListener('close', this.#handleClose, { signal });
 		polyfillLightDismiss(parts.dialog, signal);
 		this.append(parts.dialog);
-		this.#parts = parts;
-		this.#destination = destinations[0];
+		this.#selection.parts = parts;
+		this.#selection.destination = destinations[0];
 		this.#syncDestination();
 
 		return parts;
 	}
 
-	#report(outcome: ShareOutcome | undefined) {
-		if (outcome && isKeyOf(outcomeMessages, outcome)) {
-			this.#feedback?.announce(this.#strings[outcomeMessages[outcome]]);
-		}
-	}
-
-	// A classic script in the head defines the element before its children are parsed
-	#retryWhenParsed() {
-		if (document.readyState !== 'loading') return;
-
-		document.addEventListener(
-			'DOMContentLoaded',
-			() => {
-				if (this.isConnected) this.connectedCallback();
-			},
-			{ once: true },
-		);
-	}
-
 	// An edited caption keeps the reader's words but swaps in the new destination's tagged link
 	#selectDestination(destination: ShareKitDestination<string>) {
-		const previousUrl = this.#getUrl();
-		const caption = this.#parts?.caption;
+		const previousUrl = getSelectedUrl(this.#selection);
+		const caption = this.#selection.parts?.caption;
 
-		this.#destination = destination;
+		this.#selection.destination = destination;
 
 		if (caption && this.#isCaptionEdited) {
-			const url = this.#getUrl();
+			const url = getSelectedUrl(this.#selection);
 
 			caption.value = caption.value.replaceAll(previousUrl, () => url);
 		}
@@ -533,24 +396,18 @@ export abstract class ShareKitElement extends BaseElement {
 		this.#syncDestination();
 	}
 
-	// Read before the await, since the reader can pick another destination while a slow file loads
-	async #settle(
-		action: SettledAction,
-		pending: Promise<ShareOutcome> | undefined,
-		tile?: HTMLElement,
-	) {
-		const detail = this.#getDetail(action, tile);
-		const outcome = await pending;
+	// Both start inside the tap, before any await, or the browser refuses one of them
+	#settleSuggested(action: 'save' | 'share') {
+		const tile = getSuggestedAsset(this.#selection);
 
-		this.#report(outcome);
+		if (!tile) return;
 
-		if (!detail || !outcome) return;
-
-		this.#dispatch({ ...detail, outcome: outcome === 'unsaved' ? 'error' : outcome });
+		void this.#copyCaption();
+		this.#actions[action](tile, tile);
 	}
 
 	#show(destinationId?: string) {
-		const parts = this.#parts ?? this.#render();
+		const parts = this.#selection.parts ?? this.#render();
 
 		if (!parts || parts.dialog.open) return;
 
@@ -564,7 +421,7 @@ export abstract class ShareKitElement extends BaseElement {
 		// Focusing the heading lets a screen reader start from the dialog's name
 		parts.heading.tabIndex = -1;
 		parts.heading.focus({ focusVisible: false });
-		this.#track('open');
+		this.#tracker.track('open');
 		// Synced again once open, since a status written to a closed dialog goes unannounced
 		this.#isOver = false;
 		parts.alert.textContent = '';
@@ -572,8 +429,7 @@ export abstract class ShareKitElement extends BaseElement {
 	}
 
 	#syncCaption() {
-		const parts = this.#parts;
-		const destination = this.#destination;
+		const { destination, parts } = this.#selection;
 
 		if (!parts || !destination) return;
 
@@ -582,7 +438,7 @@ export abstract class ShareKitElement extends BaseElement {
 			isEdited: this.#isCaptionEdited,
 			numberFormat: this.#numberFormat,
 			parts,
-			primaryAction: this.#getPrimaryAction(),
+			primaryAction: getSelectedAction(this.#selection),
 			strings: this.#strings,
 		});
 
@@ -594,37 +450,36 @@ export abstract class ShareKitElement extends BaseElement {
 	}
 
 	#syncDestination() {
-		const parts = this.#parts;
-		const payload = this.#payload;
-		const destination = this.#destination;
+		const { destination, parts, payload } = this.#selection;
 
 		if (!parts || !payload || !destination) return;
 
 		syncDestinationView({
-			assets: this.#getAssets(),
+			assets: getLoadedAssets(parts),
 			destination,
 			parts,
 			strings: this.#strings,
-			suggested: this.#getSuggestedAsset(),
-			url: this.#getUrl(),
+			suggested: getSuggestedAsset(this.#selection),
+			url: getSelectedUrl(this.#selection),
 		});
 
 		if (!this.#isCaptionEdited) {
 			parts.caption.value = fitCaption(
-				{ description: payload.description, title: payload.title, url: this.#getUrl() },
+				{
+					description: payload.description,
+					title: payload.title,
+					url: getSelectedUrl(this.#selection),
+				},
 				destination,
 				payload.locale,
 			).text;
 		}
 
 		this.#syncCaption();
-		this.#prefetch();
-	}
 
-	#track(action: Exclude<ShareKitAction, SettledAction>, tile?: HTMLElement) {
-		const detail = this.#getDetail(action, tile);
+		const prefetched = getPrefetchAsset(this.#selection);
 
-		if (detail) this.#dispatch(detail);
+		if (prefetched) void this.#files?.load(prefetched);
 	}
 }
 

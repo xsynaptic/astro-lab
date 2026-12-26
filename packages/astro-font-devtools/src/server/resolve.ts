@@ -69,6 +69,7 @@ export function createResolveHandler(providers: Array<ProviderName>): Connect.Ne
 	};
 }
 
+// fallow-ignore-next-line test-only-export -- Query parsing is tested without a server
 export function parseResolveQuery(url: string, providers: Array<ProviderName>) {
 	const params = new URL(url, 'http://localhost').searchParams;
 	const family = params.get('family');
@@ -90,6 +91,7 @@ export function parseResolveQuery(url: string, providers: Array<ProviderName>) {
 	return { family, scoped, styles, subsets, weights };
 }
 
+// fallow-ignore-next-line test-only-export -- The CSS is tested without fetching a font
 export function renderFontFace(family: string, data: FontFaceData): string {
 	const src = data.src
 		.map((source) =>
