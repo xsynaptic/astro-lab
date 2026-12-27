@@ -89,6 +89,8 @@ import pagefindCssUrl from '../styles/pagefind.css?url';
 
 The first `<button>` inside the element is the trigger, and its markup and styling are yours. Render it with the three ARIA and type attributes above so it reads correctly before the element upgrades. The modal can go anywhere on the page. Render one toggle per Pagefind instance: when the modal closes, Pagefind resets `aria-expanded` on the first trigger only.
 
+Each time the modal reopens, the toggle reloads the index, so a tab left open across a deploy searches the new one. It skips this while an earlier search is still showing, so keep `reset-on-close`.
+
 | Attribute | Purpose |
 | --- | --- |
 | `stylesheet` | URL of your Pagefind stylesheet, loaded on first use. Leave it out if you load Pagefind's CSS yourself |

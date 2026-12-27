@@ -43,6 +43,23 @@ function getSearchSession(instance: PagefindInstance) {
 	return session;
 }
 
+// Pagefind reads its index list once per tab, so after a deploy it asks for index files that are gone
+async function refreshIndex(instance: PagefindInstance) {
+	const staleIndex = instance.__pagefind__;
+
+	// Results still on the page load their text from the index that found them
+	if (!staleIndex || instance.__loadPromise__ || instance.searchTerm !== '') return;
+
+	instance.__pagefind__ = null;
+
+	try {
+		await instance.triggerLoad();
+	} finally {
+		// Both indexes share a worker that stops with the last of them, so the old one is destroyed only once the new one has loaded
+		await staleIndex.destroy();
+	}
+}
+
 // The composed path reaches an input inside a shadow root, where `event.target` is its host
 function isTypingTarget(event: KeyboardEvent) {
 	const [target] = event.composedPath();
@@ -185,9 +202,10 @@ class SearchToggleElement extends BaseElement implements PagefindModalTrigger {
 	async #open() {
 		await Promise.all([loadStylesheet(this.getAttribute('stylesheet')), this.#register()]);
 
-		const [modal] = this.instance?.getUtilities('modal') ?? [];
+		if (!this.instance) return;
 
-		modal?.open();
+		void refreshIndex(this.instance);
+		this.instance.getUtilities('modal')[0]?.open();
 	}
 
 	#preload = () => {

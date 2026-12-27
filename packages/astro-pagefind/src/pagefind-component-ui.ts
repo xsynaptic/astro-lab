@@ -1,6 +1,8 @@
 // Pagefind 1.6 ships declarations with extensionless relative imports, which `nodenext` resolves to `any`; this mirrors the subset the toggle calls
 
 export interface PagefindInstance {
+	__loadPromise__: null | Promise<void>;
+	__pagefind__: null | { destroy: () => Promise<void> };
 	components: Array<unknown>;
 	deregisterAllShortcuts: (owner: Element) => void;
 	getUtilities: (
@@ -10,6 +12,7 @@ export interface PagefindInstance {
 	registerShortcut: (shortcut: { description: string; label: string }, owner: Element) => void;
 	registerUtility: (component: HTMLElement, subtype: 'modal-trigger') => void;
 	searchTerm: string;
+	triggerLoad: () => Promise<void>;
 	triggerSearch: (term: string) => void;
 	unregisterComponent: (component: HTMLElement) => void;
 }

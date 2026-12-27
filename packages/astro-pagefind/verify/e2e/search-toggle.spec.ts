@@ -1,9 +1,11 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from '@playwright/test';
+import { createIndex } from 'pagefind';
 
 import type { SearchToggleSearchEndDetail } from '../../src/search-toggle.js';
 
+import { getBundlePath } from '../../src/bundle.js';
 import { searchToggleSearchEndEventName } from '../../src/search-toggle.js';
 
 const paths = {
@@ -206,6 +208,40 @@ test('search still works after client-side navigation, with no leaked registrati
 
 	await expect(toggle).toBeFocused();
 	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+});
+
+async function deployIndex(page: Page, content: string) {
+	const { index } = await createIndex();
+
+	if (!index) throw new Error('Pagefind created no index');
+
+	await index.addHTMLFile({
+		content: `<html lang="en"><body><h1>Harbour</h1><p>${content}</p></body></html>`,
+		url: '/harbour/',
+	});
+
+	const { files } = await index.getFiles();
+	const bundlePath = getBundlePath('/lab/');
+	const contents = new Map(files.map((file) => [`${bundlePath}${file.path}`, file.content]));
+
+	await page.route(`**${bundlePath}**`, async (route) => {
+		const body = contents.get(new URL(route.request().url()).pathname);
+
+		await route.fulfill(body ? { body: Buffer.from(body) } : { status: 404 });
+	});
+}
+
+test('a tab left open across a deploy searches the new index', async ({ baseURL, page }) => {
+	await page.goto(paths.home);
+	await searchFor(page, onePageQuery);
+	await page.keyboard.press('Escape');
+	await expect(getToggle(page)).toBeFocused();
+
+	await deployIndex(page, 'The dredger left at dawn.');
+	await navigateClientSide(page, baseURL, paths.lighthouses);
+	await searchFor(page, 'dredger');
+
+	await expect(page.locator('pagefind-results a[href]')).toHaveAttribute('href', '/lab/harbour/');
 });
 
 test('a result click reports the search as clicked', async ({ page }) => {

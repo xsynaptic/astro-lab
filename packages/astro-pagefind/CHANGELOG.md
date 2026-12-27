@@ -1,5 +1,11 @@
 # @xsynaptic/astro-pagefind
 
+## 0.3.1
+
+### Patch Changes
+
+- Reload the Pagefind index each time `<search-toggle>` reopens, so search keeps working in a tab left open across a deploy
+
 ## 0.3.0
 
 ### Minor Changes
