@@ -1,6 +1,6 @@
 {
 	"name": "@xsynaptic/astro-refresh",
-	"version": "0.1.0",
+	"version": "0.2.0",
 	"description": "Refreshes tabs left open across a deploy, for static Astro sites using ClientRouter",
 	"type": "module",
 	"license": "MIT",
@@ -26,6 +26,10 @@
 		".": {
 			"types": "./dist/index.d.mts",
 			"import": "./dist/index.mjs"
+		},
+		"./testing": {
+			"types": "./dist/testing.d.mts",
+			"import": "./dist/testing.mjs"
 		}
 	},
 	"files": [
@@ -38,7 +42,13 @@
 		"test:e2e": "playwright test"
 	},
 	"peerDependencies": {
+		"@playwright/test": "^1.40.0",
 		"astro": "^7.4.2"
+	},
+	"peerDependenciesMeta": {
+		"@playwright/test": {
+			"optional": true
+		}
 	},
 	"devDependencies": {
 		"@playwright/test": "^1.66.1",

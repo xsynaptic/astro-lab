@@ -1,5 +1,6 @@
+import { hashedAssetPattern } from './assets.js';
+
 const storageKey = 'astro-refresh';
-const hashedAssetPattern = /^(.+)\.[\w-]{8}(\.(?:css|js))$/;
 const assetAttributes = ['component-url', 'href', 'renderer-url', 'src'] as const;
 const assetSelector = 'script[src], link[rel="stylesheet"][href], astro-island';
 

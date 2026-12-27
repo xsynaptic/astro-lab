@@ -28,6 +28,20 @@ It remembers the hashed scripts, stylesheets and island files the tab has loaded
 
 It reads Astro's default file names, `name.hash.js` and `name.hash.css` with an 8-character hash. It ignores unhashed files, so it does nothing in dev.
 
+## Testing
+
+`deployChangedScript` makes one page link a script under a new hash, as if a deploy had changed it, so a [Playwright](https://playwright.dev) test can check that your site refreshes. Run it against a build, since dev doesn't hash file names:
+
+```ts
+import { deployChangedScript } from '@xsynaptic/astro-refresh/testing';
+
+await deployChangedScript(page, '/about/', 'base-layout');
+await page.goto('/');
+await page.getByRole('link', { name: 'About' }).click();
+```
+
+The script name is the part of the file name before the first dot.
+
 ## Limits
 
 - A renamed script counts as new, so a rename alone doesn't refresh the tab

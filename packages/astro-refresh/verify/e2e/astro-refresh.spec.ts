@@ -2,6 +2,8 @@ import type { Page } from '@playwright/test';
 
 import { expect, test } from '@playwright/test';
 
+import { deployChangedScript } from '../../src/testing.js';
+
 const refreshNotice = 'Refreshed for a new build.';
 
 async function markDocument(page: Page) {
@@ -28,35 +30,6 @@ async function rewritePage(page: Page, path: string, rewrite: (html: string) => 
 			await route.fulfill({ body: rewrite(await response.text()), response });
 		},
 	);
-}
-
-async function deployChangedScript(page: Page, path: string, scriptName: string) {
-	const nextHash = 'NextHash';
-	const scriptPattern = new RegExp(
-		String.raw`(/_astro/${scriptName}\.[^"]*\.)([\w-]{8})\.js`,
-		'gu',
-	);
-	let currentHash = '';
-
-	await page.route(`**/_astro/${scriptName}.*.${nextHash}.js`, async (route) => {
-		const url = route
-			.request()
-			.url()
-			.replace(nextHash, () => currentHash);
-
-		await route.fulfill({ response: await route.fetch({ url }) });
-	});
-	await rewritePage(page, path, (html) => {
-		const hash = scriptPattern.exec(html)?.[2];
-
-		scriptPattern.lastIndex = 0;
-
-		if (hash === undefined) throw new Error(`${path} links no ${scriptName} script`);
-
-		currentHash = hash;
-
-		return html.replaceAll(scriptPattern, (_match, stem: string) => `${stem}${nextHash}.js`);
-	});
 }
 
 function addIsland(html: string, hash: string) {
