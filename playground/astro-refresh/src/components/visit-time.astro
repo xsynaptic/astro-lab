@@ -1,0 +1,10 @@
+<p>
+	Opened at <time data-visit-time></time>
+</p>
+<script>
+	document.addEventListener('astro:page-load', () => {
+		const element = document.querySelector('[data-visit-time]');
+
+		if (element) element.textContent = new Date().toLocaleTimeString();
+	});
+</script>

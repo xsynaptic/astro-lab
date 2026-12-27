@@ -365,6 +365,15 @@ importers:
         specifier: ^1.6.0
         version: 1.6.0
 
+  packages/astro-refresh:
+    devDependencies:
+      '@playwright/test':
+        specifier: ^1.66.1
+        version: 1.66.1
+      astro:
+        specifier: ^7.5.3
+        version: 7.5.3(@types/node@24.19.5)(@typescript-eslint/types@8.77.0)(jiti@2.7.0)(yaml@2.9.1)
+
   packages/astro-scripts:
     dependencies:
       chalk:
@@ -787,6 +796,15 @@ importers:
       pagefind:
         specifier: ^1.6.0
         version: 1.6.0
+
+  playground/astro-refresh:
+    dependencies:
+      '@xsynaptic/astro-refresh':
+        specifier: '*'
+        version: link:../../packages/astro-refresh
+      astro:
+        specifier: ^7.5.3
+        version: 7.5.3(@types/node@24.19.5)(@typescript-eslint/types@8.77.0)(jiti@2.7.0)(yaml@2.9.1)
 
   playground/satteri-auto-import:
     dependencies:

@@ -1,0 +1,47 @@
+{
+	"name": "@xsynaptic/astro-refresh",
+	"version": "0.1.0",
+	"description": "Refreshes tabs left open across a deploy, for static Astro sites using ClientRouter",
+	"type": "module",
+	"license": "MIT",
+	"author": "Alexander Synaptic <x@synapticism.com>",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/xsynaptic/astro-lab.git",
+		"directory": "packages/astro-refresh"
+	},
+	"homepage": "https://github.com/xsynaptic/astro-lab/tree/main/packages/astro-refresh#readme",
+	"bugs": {
+		"url": "https://github.com/xsynaptic/astro-lab/issues"
+	},
+	"keywords": [
+		"astro",
+		"clientrouter",
+		"deploy",
+		"refresh",
+		"view-transitions",
+		"withastro"
+	],
+	"exports": {
+		".": {
+			"types": "./dist/index.d.mts",
+			"import": "./dist/index.mjs"
+		}
+	},
+	"files": [
+		"dist"
+	],
+	"sideEffects": false,
+	"scripts": {
+		"build": "tsdown",
+		"dev": "tsdown --watch",
+		"test:e2e": "playwright test"
+	},
+	"peerDependencies": {
+		"astro": "^7.4.2"
+	},
+	"devDependencies": {
+		"@playwright/test": "^1.66.1",
+		"astro": "^7.5.3"
+	}
+}

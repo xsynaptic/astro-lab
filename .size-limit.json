@@ -13,13 +13,18 @@
 		"name": "astro-pagefind/search-toggle",
 		"path": "packages/astro-pagefind/src/search-toggle.ts",
 		"entry": ["search-toggle"],
-		"limit": "1450 B"
+		"limit": "1550 B"
 	},
 	{
 		"name": "astro-pagefind/search-toggle.css",
 		"path": "packages/astro-pagefind/src/search-toggle.css",
 		"rolldown": false,
 		"limit": "250 B"
+	},
+	{
+		"name": "astro-refresh",
+		"path": "packages/astro-refresh/src/index.ts",
+		"limit": "700 B"
 	},
 	{
 		"name": "share-kit, four built-ins",

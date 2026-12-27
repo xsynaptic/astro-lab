@@ -1,0 +1,15 @@
+{
+	"name": "@playground/astro-refresh",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"dev": "astro dev",
+		"build": "astro build",
+		"preview": "astro preview"
+	},
+	"dependencies": {
+		"@xsynaptic/astro-refresh": "*",
+		"astro": "^7.5.3"
+	}
+}
