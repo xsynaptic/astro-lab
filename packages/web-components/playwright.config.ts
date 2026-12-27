@@ -1,3 +1,5 @@
+import { devices } from '@playwright/test';
+
 import { definePlaygroundConfig } from '../../playwright.base.ts';
 
 export default definePlaygroundConfig(
@@ -11,6 +13,7 @@ export default definePlaygroundConfig(
 					launchOptions: { ignoreDefaultArgs: ['--disable-back-forward-cache'] },
 				},
 			},
+			{ grep: /@webkit/, name: 'webkit', use: { ...devices['Desktop Safari'] } },
 		],
 	},
 );

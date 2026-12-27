@@ -6,6 +6,41 @@ Small light-DOM custom elements for Astro sites. Each element has its own subpat
 npm install @xsynaptic/web-components
 ```
 
+## `<pagination-controls>`
+
+A page picker built on a `<select>`. Choosing a page with the mouse goes there at once. Keyboard, scroll wheel and touch changes wait for the button, because those are easy to make by accident.
+
+```astro
+<ol data-pagination-target>…</ol>
+<pagination-controls>
+	<nav aria-label="Pagination">
+		<span data-pagination-fallback>2 of 12</span>
+		<form hidden>
+			<select aria-label="Page" autocomplete="off">
+				<option value="/posts/">Page 1</option>
+				<option selected value="/posts/2/">
+					Page 2
+				</option>
+			</select>
+			<button type="submit">Go</button>
+		</form>
+		<a href="/posts/">Previous</a>
+	</nav>
+</pagination-controls>
+
+<script>
+	import { definePaginationControls } from '@xsynaptic/web-components/pagination-controls';
+
+	definePaginationControls();
+</script>
+```
+
+Mark the current page's option `selected`. If the reader isn't on any of the listed pages, start with `<option disabled hidden selected value="">` instead.
+
+The element has `data-state="changed"` while the chosen option isn't the current page. Use it to show the button only when there is somewhere to go.
+
+With `<ClientRouter />`, choosing a page or following a link inside the element scrolls the next page to `data-pagination-target`.
+
 ## `<path-suggestions>`
 
 A did-you-mean for 404 pages. It scores the requested path against a JSON manifest of `{ url, title }`, then lists the closest matches or redirects to a clear winner.

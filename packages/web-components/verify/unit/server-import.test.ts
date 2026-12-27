@@ -4,6 +4,7 @@ test('every subpath imports where the DOM is absent, as in Astro frontmatter', a
 	expect(globalThis.window).toBeUndefined();
 
 	const modules = await Promise.all([
+		import('../../src/pagination-controls/index.js'),
 		import('../../src/path-suggestions/index.js'),
 		import('../../src/progress-loading/index.js'),
 		import('../../src/progress-reading/index.js'),
@@ -14,6 +15,7 @@ test('every subpath imports where the DOM is absent, as in Astro frontmatter', a
 	expect(
 		modules.map((module) => Object.keys(module).find((name) => name.startsWith('define'))),
 	).toEqual([
+		'definePaginationControls',
 		'definePathSuggestions',
 		'defineProgressLoading',
 		'defineProgressReading',

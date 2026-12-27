@@ -53,6 +53,11 @@
 		"limit": "2350 B"
 	},
 	{
+		"name": "web-components/pagination-controls",
+		"path": "packages/web-components/src/pagination-controls/index.ts",
+		"limit": "900 B"
+	},
+	{
 		"name": "web-components/path-suggestions",
 		"path": "packages/web-components/src/path-suggestions/index.ts",
 		"limit": "2000 B"

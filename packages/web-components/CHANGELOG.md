@@ -1,5 +1,11 @@
 # @xsynaptic/web-components
 
+## 0.3.0
+
+### Minor Changes
+
+- Add `<pagination-controls>`, a page picker built on a `<select>`
+
 ## 0.2.0
 
 ### Minor Changes

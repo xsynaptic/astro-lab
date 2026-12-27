@@ -16,7 +16,7 @@ body {
 	background-color: var(--page-surface);
 }
 
-nav {
+nav:not([hidden]) {
 	display: flex;
 	gap: 1rem;
 }
@@ -113,4 +113,19 @@ show-more [data-show-more-trigger] {
 show-more img {
 	max-inline-size: 100%;
 	block-size: auto;
+}
+
+.pagination-submit {
+	visibility: hidden;
+
+	pagination-controls[data-state='changed'] & {
+		visibility: visible;
+	}
+}
+
+@supports (appearance: base-select) {
+	.pagination-select,
+	.pagination-select::picker(select) {
+		appearance: base-select;
+	}
 }

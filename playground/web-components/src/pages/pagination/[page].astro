@@ -1,0 +1,31 @@
+---
+import PaginationExample from '../../components/pagination-example.astro';
+import BaseLayout from '../../layouts/base-layout.astro';
+
+export function getStaticPaths() {
+	return ['1', '2', '3'].map((page) => ({ params: { page } }));
+}
+---
+
+<BaseLayout title="Pagination">
+	<h1>Pagination</h1>
+	<pagination-controls data-testid="sections">
+		<nav aria-label="Sections" hidden>
+			<form hidden>
+				<select aria-label="Section" autocomplete="off" class="pagination-select">
+					<option disabled hidden selected value="">
+						Choose a section
+					</option>
+					<option value="#end">End</option>
+				</select>
+				<button class="pagination-submit" type="submit">
+					Go
+				</button>
+			</form>
+		</nav>
+	</pagination-controls>
+	<PaginationExample basePath="/pagination/" />
+	<p id="end">
+		<a href="/pagination/2/">A link outside the controls</a>
+	</p>
+</BaseLayout>

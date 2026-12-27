@@ -1,0 +1,51 @@
+---
+interface Props {
+	basePath: string;
+}
+
+const { basePath } = Astro.props;
+const currentPage = Number(Astro.params.page);
+
+const labels = ['Page 1', 'Page 2', 'Page 3, with a much longer label'];
+const options = labels.map((label, index) => ({
+	isCurrent: index + 1 === currentPage,
+	label,
+	url: `${basePath}${String(index + 1)}/`,
+}));
+const next = options[currentPage];
+---
+
+<div class="spacer">
+	<p>Intro above the list.</p>
+</div>
+<section data-pagination-target>
+	<h2>List, page {currentPage}</h2>
+	<div class="spacer"></div>
+</section>
+<pagination-controls data-testid="pages">
+	<nav aria-label="Pagination">
+		<span data-pagination-fallback>
+			{currentPage} of {options.length}
+		</span>
+		<form hidden>
+			<select aria-label="Page" autocomplete="off" class="pagination-select">
+				{options.map((option) => (
+					<option selected={option.isCurrent} value={option.url}>
+						{option.label}
+					</option>
+				))}
+			</select>
+			<button class="pagination-submit" type="submit">
+				Go
+			</button>
+		</form>
+		{next ? <a href={next.url}>Next</a> : undefined}
+	</nav>
+</pagination-controls>
+<div class="spacer"></div>
+
+<script>
+	import { definePaginationControls } from '@xsynaptic/web-components/pagination-controls';
+
+	definePaginationControls();
+</script>

@@ -1,0 +1,21 @@
+---
+import PaginationExample from '../../components/pagination-example.astro';
+import '../../styles/playground.css';
+
+export function getStaticPaths() {
+	return ['1', '2', '3'].map((page) => ({ params: { page } }));
+}
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta content="width=device-width, initial-scale=1" name="viewport" />
+		<title>Pagination without a router</title>
+	</head>
+	<body>
+		<h1>Pagination without a router</h1>
+		<PaginationExample basePath="/pagination-no-router/" />
+	</body>
+</html>

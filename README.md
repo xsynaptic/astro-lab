@@ -40,7 +40,7 @@ A collection of reusable plugins, utilities, and configs for Astro projects. Bui
 ## Web components
 
 - [`@xsynaptic/share-kit`](packages/share-kit): share dialog custom element for posting a page to social platforms
-- [`@xsynaptic/web-components`](packages/web-components): small light-DOM custom elements: 404 path suggestions, a back-to-top button, and loading and reading progress bars
+- [`@xsynaptic/web-components`](packages/web-components): small light-DOM custom elements: 404 path suggestions, pagination controls, a back-to-top button, and loading and reading progress bars
 
 ## Other
 
