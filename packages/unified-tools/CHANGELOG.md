@@ -1,5 +1,11 @@
 # @xsynaptic/unified-tools
 
+## 5.1.8
+
+### Patch Changes
+
+- Update dependencies.
+
 ## 5.1.7
 
 ### Patch Changes
