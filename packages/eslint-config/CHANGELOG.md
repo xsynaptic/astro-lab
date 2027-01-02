@@ -1,5 +1,11 @@
 # @xsynaptic/eslint-config
 
+## 6.12.0
+
+### Minor Changes
+
+- Bump `typescript-eslint` to 8.79.0, which adds `no-unnecessary-type-annotations`, `no-unsafe-never` and `restrict-comparison-operands`.
+
 ## 6.11.0
 
 ### Minor Changes
