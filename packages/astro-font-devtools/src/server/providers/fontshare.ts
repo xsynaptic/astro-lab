@@ -25,8 +25,7 @@ type FontshareFont = z.infer<typeof fontshareFontSchema>;
 
 export async function fontshareCatalog(): Promise<Array<CatalogFont>> {
 	const fonts: Array<FontshareFont> = [];
-	// Fontshare's `offset` counts items, not pages, so advance by however many fonts the page actually returned
-	// Keep going until the API reports no more or returns an empty page
+	// Fontshare's `offset` counts fonts, not pages
 	let offset = 0;
 	let hasMore = true;
 

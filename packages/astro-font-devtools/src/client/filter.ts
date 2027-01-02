@@ -2,7 +2,6 @@ import type { CatalogFont } from '../shared/types.js';
 
 import { toBaseScripts } from './scripts.js';
 
-// No scripts selected means no script filter, not an empty result
 export function filterFonts(
 	fonts: Array<CatalogFont>,
 	activeProviders: Set<string>,

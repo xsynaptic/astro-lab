@@ -1,7 +1,6 @@
 import type { ProviderName } from '../shared/types.js';
 
-// Memoize a promise keyed by the provider set
-// If the promise rejects, the entry is evicted so the next call retries instead of replaying the cached failure
+// A rejected promise is dropped from the cache so the next call tries again
 export function memoizeByProviders<T>(
 	factory: (providers: Array<ProviderName>) => Promise<T>,
 ): (providers: Array<ProviderName>) => Promise<T> {

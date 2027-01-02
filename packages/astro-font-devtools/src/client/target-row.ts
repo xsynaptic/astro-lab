@@ -204,7 +204,7 @@ export class FontTargetRow extends HTMLElement {
 			() => {
 				if (isAdded) syncAdded(this.target, '');
 				if (this.target) this.options.removeSelection(this.target);
-				this.remove(); // disconnectedCallback clears the applied styles
+				this.remove();
 			},
 			{ signal },
 		);
@@ -254,18 +254,7 @@ export class FontTargetRow extends HTMLElement {
 		this.populatePanel(font);
 		if (saved.weight !== undefined) this.weightSelect.value = String(saved.weight);
 		this.setItalic(saved.italic ?? false);
-		void this.options
-			.resolveCss({
-				family: saved.family,
-				provider: this.options.providerFor(font),
-				styles: ['normal', 'italic'],
-				subsets: font.scripts,
-				weights: font.weights.map(String),
-			})
-			.then((css) => {
-				this.faceCss = css;
-				this.applyNow();
-			});
+		void this.loadFaces(font);
 	}
 
 	setOptions(options: Array<ComboboxOption>): void {
@@ -273,7 +262,6 @@ export class FontTargetRow extends HTMLElement {
 		if (this.wired) this.combobox.setOptions(options);
 	}
 
-	// Reuses the already-resolved faces; no refetch.
 	private applyNow(): void {
 		this.clearApplication();
 		if (!this.selectedFont || !this.faceCss || !this.target) return;
@@ -300,15 +288,7 @@ export class FontTargetRow extends HTMLElement {
 		const font = this.options.findFont(family);
 		if (!font) return;
 		this.populatePanel(font);
-		this.faceCss = await this.options.resolveCss({
-			family,
-			provider: this.options.providerFor(font),
-			styles: ['normal', 'italic'],
-			subsets: font.scripts,
-			weights: font.weights.map(String),
-		});
-		this.applyNow();
-		this.persist();
+		if (await this.loadFaces(font)) this.persist();
 	}
 
 	private clearApplication(): void {
@@ -329,6 +309,23 @@ export class FontTargetRow extends HTMLElement {
 
 	private isItalic(): boolean {
 		return this.italicButton.getAttribute('aria-pressed') === 'true';
+	}
+
+	private async loadFaces(font: CatalogFont): Promise<boolean> {
+		const css = await this.options.resolveCss({
+			family: font.family,
+			provider: this.options.providerFor(font),
+			styles: ['normal', 'italic'],
+			subsets: font.scripts,
+			weights: font.weights.map(String),
+		});
+
+		if (this.selectedFont !== font || !this.isConnected) return false;
+
+		this.faceCss = css;
+		this.applyNow();
+
+		return true;
 	}
 
 	private persist(): void {
@@ -360,7 +357,6 @@ export class FontTargetRow extends HTMLElement {
 		this.syncControlAvailability();
 	}
 
-	// First element a selector currently matches (for fallback font + weight/italic defaults).
 	private refElement(): Element | undefined {
 		if (!this.target || isVarTarget(this.target)) return undefined;
 		try {
@@ -374,8 +370,7 @@ export class FontTargetRow extends HTMLElement {
 		this.italicButton.setAttribute('aria-pressed', isItalic ? 'true' : 'false');
 	}
 
-	// Weight/italic can't affect a CSS variable (it only carries the family, and we don't control
-	// where it's used), so they stay frozen for --var targets; only selector rows apply them.
+	// A CSS variable only holds the font family, so weight and italic are disabled when the target is one
 	private syncControlAvailability(): void {
 		if (!this.selectedFont) return;
 		const isVariable = isVarTarget(this.target);

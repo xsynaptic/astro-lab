@@ -5,7 +5,7 @@ import type { CatalogFont } from '../../shared/types.js';
 import { normalizeCategory, parseFonts } from './normalize.js';
 
 const googleFontSchema = z.object({
-	axes: z.array(z.unknown()), // Only the length is read
+	axes: z.array(z.unknown()),
 	category: z.string(),
 	family: z.string(),
 	fonts: z.record(z.string(), z.unknown()), // Keyed by weight
@@ -41,8 +41,7 @@ export async function googleCatalog(): Promise<Array<CatalogFont>> {
 	});
 }
 
-// Cross-provider popularity backbone:
-// Fontsource/Bunny carry no usage signal of their own, so this joins Google's rank onto them by family name
+// Fontsource and Bunny don't report popularity, so they borrow Google's ranking by family name
 export async function googlePopularityMap(): Promise<
 	Map<string, { popularity: number; trending: number }>
 > {
@@ -75,7 +74,8 @@ function googleWeights(fonts: Record<string, unknown>): Array<number> {
 async function loadGoogleMeta(): Promise<Array<GoogleFont>> {
 	const response = await fetch('https://fonts.google.com/metadata/fonts');
 	const text = await response.text();
-	const json = text.replace(/^\)\]\}'[^\n]*\n/, ''); // strip XSSI prefix if present
+	// Google starts this response with `)]}'`, which isn't valid JSON
+	const json = text.replace(/^\)\]\}'[^\n]*\n/, '');
 	const { familyMetadataList } = googleMetaSchema.parse(JSON.parse(json));
 
 	return parseFonts(familyMetadataList, googleFontSchema, 'google');

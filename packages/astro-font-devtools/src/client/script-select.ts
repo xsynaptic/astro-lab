@@ -4,9 +4,6 @@ import { onViewportChange } from './viewport.js';
 
 const minPanelHeight = 140;
 
-// A multi-select checkbox dropdown for scripts. Lives in the toolbar's bottom bar
-// Its panel floats free at the shadow-root level so it escapes the window's clipped box and opens upward
-// Emits a `change` CustomEvent ({ selected: string[] }) when the selection moves
 class FontScriptSelect extends HTMLElement {
 	private available: Array<string> = [];
 	private controller: AbortController | undefined;

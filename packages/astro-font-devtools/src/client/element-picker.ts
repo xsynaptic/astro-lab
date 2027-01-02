@@ -1,7 +1,3 @@
-// Graphically pick a DOM element off the page
-// Drives Astro's built-in `<astro-dev-toolbar-highlight>` as a cursor-following overlay
-// Then resolves the element under the pointer on click
-// `onPick` receives the element the toolbar turns it into a selector row
 export interface ElementPicker {
 	start(): void;
 	stop(): void;
@@ -16,7 +12,7 @@ export function createElementPicker(onPick: (element: HTMLElement) => void): Ele
 			highlight = document.createElement('astro-dev-toolbar-highlight');
 			highlight.setAttribute('highlight-style', 'blue');
 
-			// pointer-events must be off, or the z-index 2e9 box sits under the cursor and `elementFromPoint` returns the highlight instead of the page element beneath it
+			// Without this, `elementFromPoint` would return the highlight itself instead of the element under it
 			highlight.style.pointerEvents = 'none';
 			highlight.style.display = 'none';
 			document.body.append(highlight);
@@ -29,7 +25,7 @@ export function createElementPicker(onPick: (element: HTMLElement) => void): Ele
 		const box = ensureHighlight();
 		const rect = element.getBoundingClientRect();
 
-		// Mirrors Astro's own positionHighlight: a 10px margin, sized in absolute document coordinates (the highlight is position:absolute, so add the scroll offset)
+		// Copies the 10px margin Astro uses for its own highlights
 		box.style.display = 'block';
 		box.style.top = `${String(Math.max(rect.top + globalThis.scrollY - 10, 0))}px`;
 		box.style.left = `${String(Math.max(rect.left + globalThis.scrollX - 10, 0))}px`;
@@ -41,7 +37,6 @@ export function createElementPicker(onPick: (element: HTMLElement) => void): Ele
 		const found = document.elementFromPoint(event.clientX, event.clientY);
 		if (!(found instanceof HTMLElement)) return undefined;
 
-		// Ignore the dev toolbar itself (its shadow host retargets to this tag).
 		if (found.closest('astro-dev-toolbar')) return undefined;
 
 		return found;
@@ -62,7 +57,7 @@ export function createElementPicker(onPick: (element: HTMLElement) => void): Ele
 		const element = targetFrom(event);
 		if (!element) return;
 
-		// Swallow the click so picking never navigates a link or closes the toolbar window
+		// Stop the click from following a link or closing the toolbar window
 		event.preventDefault();
 		event.stopPropagation();
 

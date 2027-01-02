@@ -9,12 +9,11 @@ export interface ComboboxOption {
 	variable: boolean;
 }
 
-const bufferRows = 6; // Extra rows rendered above and below the visible window
+const bufferRows = 6;
 const minDropdownHeight = 120;
 
 let comboboxCount = 0;
 
-// Row markup, cloned per visible option. Filling via textContent keeps family names injection-safe
 const rowTemplate = document.createElement('template');
 rowTemplate.innerHTML = html`
 	<div class="fdt-option" role="option">
@@ -65,8 +64,7 @@ class FontCombobox extends HTMLElement {
 		this.input = input;
 		this.clearButton = clearButton;
 
-		// The list floats free of the dev-toolbar window:
-		// It lives at the shadow-root level (outside the window's clipped, transformed box) and is positioned with fixed coordinates so it can open up or down and use the full viewport height
+		// The toolbar window clips its contents, so the list is attached outside it to use the full height of the screen
 		this.root = this.getRootNode() as ShadowRoot;
 		this.list = document.createElement('div');
 		this.list.id = listId;
@@ -74,7 +72,7 @@ class FontCombobox extends HTMLElement {
 		this.list.setAttribute('role', 'listbox');
 		this.list.hidden = true;
 
-		// Virtual scroll: the sizer is as tall as the whole filtered list so the scrollbar is real, but only the rows inside the visible window are ever in the DOM (absolutely positioned)
+		// Only the visible rows are in the DOM, so this element is made as tall as the full list to keep the scrollbar accurate
 		this.sizer = document.createElement('div');
 		this.sizer.className = 'fdt-sizer';
 		this.list.append(this.sizer);
@@ -102,7 +100,7 @@ class FontCombobox extends HTMLElement {
 		this.input.addEventListener(
 			'change',
 			(event) => {
-				// The input's native change event would otherwise bubble to the host and collide with this component's own semantic `change` CustomEvent (whose listener reads event.detail)
+				// The input's own `change` event would bubble up and be mistaken for the one this component sends
 				event.stopPropagation();
 			},
 			{ signal },
@@ -110,7 +108,6 @@ class FontCombobox extends HTMLElement {
 		this.input.addEventListener(
 			'focus',
 			() => {
-				// Select the current family so re-focusing after a pick lets you type a fresh search
 				this.input.select();
 				this.openDropdown();
 			},
@@ -139,7 +136,8 @@ class FontCombobox extends HTMLElement {
 				if (!(event.target instanceof HTMLElement)) return;
 				const row = event.target.closest<HTMLElement>('[data-index]');
 				if (!row) return;
-				event.preventDefault(); // Keep input focus so the blur handler doesn't close before select
+				// Keep the input focused, because losing focus closes the list
+				event.preventDefault();
 				this.selectIndex(Number(row.dataset.index));
 			},
 			{ signal },
@@ -267,6 +265,7 @@ class FontCombobox extends HTMLElement {
 	};
 
 	private openDropdown(): void {
+		clearTimeout(this.blurTimer);
 		this.list.hidden = false;
 		this.input.setAttribute('aria-expanded', 'true');
 		this.positionList();
@@ -338,7 +337,7 @@ class FontCombobox extends HTMLElement {
 		this.closeDropdown();
 		this.dispatchEvent(new CustomEvent<ComboboxOption>('change', { detail: option }));
 
-		// Drop focus so the next click on the input re-opens the dropdown to pick another font
+		// The list opens when the input gains focus, so it has to lose focus before a click can open it again
 		this.input.blur();
 	}
 

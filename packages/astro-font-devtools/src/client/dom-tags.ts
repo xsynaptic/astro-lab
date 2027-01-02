@@ -1,4 +1,4 @@
-// Utility functions for Prettier to format embedded styles and markup
+// Prettier only formats embedded CSS and HTML inside templates tagged `css` and `html`
 export const css = (strings: TemplateStringsArray, ...values: Array<number | string>): string =>
 	String.raw({ raw: strings }, ...values);
 

@@ -1,8 +1,5 @@
 import type { CatalogFont } from '../shared/types.js';
 
-// Display names for common base scripts
-// toBaseScripts folds `-ext`/auxiliary subsets away before labeling, so only base names appear here
-// Anything unlisted falls back to a title-cased raw name.
 const scriptLabels: Record<string, string> = {
 	arabic: 'Arabic',
 	armenian: 'Armenian',
@@ -36,15 +33,12 @@ export function scriptLabel(script: string): string {
 	return scriptLabels[script] ?? toTitleCase(script);
 }
 
-// Non-script subsets (glyph sets, not writing systems), dropped from base scripts entirely.
+// These subsets are sets of symbols rather than writing systems
 const auxiliarySubsets = new Set(['braille', 'emoji', 'math', 'menu', 'symbols']);
 
-// Scripts carried by fewer than this many families are dropped from the picker as long-tail noise
-// Lower it to surface rarer writing systems
+// Scripts that fewer families than this support are left out of the picker
 const scriptThreshold = 5;
 
-// The script vocabulary, derived from the catalog (base scripts) and ordered by how many families carry each
-// Most common first, so `latin` leads; the data is the source of truth; no enum
 export function sortedScripts(fonts: Array<CatalogFont>): Array<string> {
 	const counts = new Map<string, number>();
 	for (const font of fonts) {
@@ -62,9 +56,7 @@ export function sortedScripts(fonts: Array<CatalogFont>): Array<string> {
 		});
 }
 
-// Collapse a font's raw subsets to the writing systems it targets:
-// Drop auxiliary glyph subsets and fold `-ext`/Vietnamese into their base
-// Turns "has glyphs for" into "is built for", which is what makes decluttering meaningful
+// Vietnamese and the `-ext` subsets only add letters to an existing script, so they count as that script
 export function toBaseScripts(scripts: Array<string>): Array<string> {
 	const base = new Set<string>();
 	for (const subset of scripts) {

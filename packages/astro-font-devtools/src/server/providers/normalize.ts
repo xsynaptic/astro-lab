@@ -10,8 +10,7 @@ export function normalizeCategory(raw: string): FontCategory {
 	return fontCategories.find((category) => category === value) ?? 'other';
 }
 
-// Validate a provider's list per item: keep the ones that parse, drop the rest with a logged count
-// This way a single malformed record shouldn't sink the whole catalog
+// Each font is checked on its own so that one malformed record doesn't lose the whole catalog
 export function parseFonts<Schema extends z.ZodType>(
 	items: Array<unknown>,
 	schema: Schema,

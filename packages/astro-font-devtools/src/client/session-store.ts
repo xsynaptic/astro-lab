@@ -34,7 +34,6 @@ export function setSelection(target: string, selection: Selection): void {
 	saveState(state);
 }
 
-// Track user-added targets so picks/adds survive reload; re-keys on edit, drops on delete
 export function syncAdded(oldTarget: string, newTarget: string): void {
 	const state = loadState();
 	state.added = state.added.filter((entry) => entry !== oldTarget);

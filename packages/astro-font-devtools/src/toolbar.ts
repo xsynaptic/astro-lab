@@ -34,7 +34,7 @@ function applyWindowPlacement(canvas: ShadowRoot, placement: string | undefined)
 	canvas.querySelector('astro-dev-toolbar-window')?.setAttribute('placement', placement);
 }
 
-// A readable, broad selector for a picked element (class first so it matches siblings).
+// A class is tried before the id so the selector also matches similar elements on the page
 function defaultSelector(element: HTMLElement): string {
 	const tag = element.tagName.toLowerCase();
 	const className = element.classList[0];
@@ -55,7 +55,7 @@ async function fetchCatalog(): Promise<Array<CatalogFont>> {
 
 		return fonts;
 	} finally {
-		// Clear so a failed fetch isn't cached and the next open retries
+		// Forget the request once it settles, so opening the toolbar again after a failure retries it
 		catalogPromise = undefined;
 	}
 }
@@ -64,8 +64,7 @@ function findFont(family: string): CatalogFont | undefined {
 	return catalog?.find((font) => font.family === family);
 }
 
-// No public API exposes the toolbar's placement on load (only the change event fires later)
-// So read it off Astro's own toolbar root to anchor our window on the correct side the first time
+// Astro only announces the toolbar's placement when it changes, so the starting placement is read from its own element
 function getToolbarPlacement(): string | undefined {
 	const toolbar = document.querySelector('astro-dev-toolbar');
 	if (!toolbar?.shadowRoot) return undefined;
@@ -91,7 +90,6 @@ function loadCatalog(): Promise<Array<CatalogFont>> {
 
 function render(canvas: ShadowRoot, configTargets: Array<string>): void {
 	activePicker?.stop();
-	// Clear styles injected by the previous render; rows re-inject what they restore.
 	for (const style of document.head.querySelectorAll('style[data-font-devtools]')) style.remove();
 
 	canvas.innerHTML = html`
@@ -114,7 +112,7 @@ function render(canvas: ShadowRoot, configTargets: Array<string>): void {
 	`;
 	canvas.adoptedStyleSheets = [getToolbarStyleSheet()];
 
-	// The dev-toolbar window hard-codes 24px padding on its :host; an inline style reclaims space.
+	// Astro's toolbar window sets 24px of padding on itself, and an inline style is what overrides it
 	canvas
 		.querySelector<HTMLElement>('astro-dev-toolbar-window')
 		?.style.setProperty('padding', '0.5rem 0.75rem');
@@ -128,7 +126,6 @@ function render(canvas: ShadowRoot, configTargets: Array<string>): void {
 	const scriptSelect = canvas.querySelector('font-script-select');
 
 	const active = new Set<string>();
-	// Start unfiltered: the whole catalog shows on load, and picking a script narrows from there.
 	const activeScripts = new Set<string>();
 	const providerFor = (font: CatalogFont): string | undefined =>
 		font.providers.find((provider) => active.has(provider));
@@ -146,7 +143,7 @@ function render(canvas: ShadowRoot, configTargets: Array<string>): void {
 		syncAdded,
 	};
 
-	// Arrow (not a hoisted declaration) so the non-null narrowing of `rows` above carries in.
+	// TypeScript forgets that `rows` was null-checked inside a function declaration, so this is an arrow function
 	const addRow = (target: string, isAdded: boolean): FontTargetRow => {
 		const row = document.createElement('font-target-row');
 		row.configure({ ...sharedDeps, initialTarget: target, isAdded });
@@ -241,8 +238,6 @@ function render(canvas: ShadowRoot, configTargets: Array<string>): void {
 		});
 }
 
-// Global provider filter row: one tiny toggle per available provider
-// Toggling mutates the shared `active` set and recomputes the combined catalog. Keeps at least one provider on
 function renderProviderToggles(
 	container: HTMLElement,
 	providers: Array<string>,
@@ -263,7 +258,7 @@ function renderProviderToggles(
 		if (!button) continue;
 		button.addEventListener('click', () => {
 			const isActive = active.has(provider);
-			if (isActive && active.size === 1) return; // Never leave the catalog empty
+			if (isActive && active.size === 1) return;
 			if (isActive) {
 				active.delete(provider);
 				button.setAttribute('button-style', 'ghost');
@@ -316,6 +311,9 @@ export default defineToolbarApp({
 		}
 
 		server.on<{ targets?: Array<string> }>(`${appId}:config`, ({ targets = [] }) => {
+			// Astro sends this message to every open tab, so another tab loading the toolbar would reset this one
+			if (configuredTargets) return;
+
 			configuredTargets = targets;
 			setup(targets);
 		});

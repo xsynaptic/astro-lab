@@ -1,5 +1,11 @@
 # @xsynaptic/astro-font-devtools
 
+## 1.1.3
+
+### Patch Changes
+
+- Fix slow-loading fonts replacing a newer pick, a second tab resetting the panel, and the font list closing when reopened right after a pick.
+
 ## 1.1.2
 
 ### Patch Changes

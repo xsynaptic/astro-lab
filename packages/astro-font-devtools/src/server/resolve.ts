@@ -54,7 +54,7 @@ export function createResolveHandler(providers: Array<ProviderName>): Connect.Ne
 					formats: ['woff2'],
 					styles,
 					weights,
-					// Omit when empty so unifont applies its multi-script default instead of being pinned
+					// Left out when empty, because unifont only applies its default subsets when the option is missing
 					...(subsets.length > 0 ? { subsets } : {}),
 				});
 				const css = result.fonts.map((face) => renderFontFace(family, face)).join('\n');
