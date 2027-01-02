@@ -1,6 +1,6 @@
 {
 	"name": "@xsynaptic/mdxlint-config",
-	"version": "2.0.0",
+	"version": "2.0.1",
 	"description": "Shared mdxlint config and a conditional-write CLI for formatting and linting MDX content",
 	"type": "module",
 	"license": "MIT",
@@ -55,6 +55,6 @@
 		"remark-gfm": "^4.0.1",
 		"remark-preset-lint-consistent": "^6.0.1",
 		"remark-preset-lint-recommended": "^7.0.1",
-		"unified": "^11.0.5"
+		"unified": "^11.0.6"
 	}
 }
