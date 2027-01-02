@@ -1,6 +1,6 @@
 {
 	"name": "@xsynaptic/analytics",
-	"version": "0.1.1",
+	"version": "0.2.0",
 	"description": "Typed analytics events with a Umami adapter, for Astro sites",
 	"type": "module",
 	"license": "MIT",
@@ -40,8 +40,7 @@
 	"sideEffects": false,
 	"scripts": {
 		"build": "tsdown",
-		"dev": "tsdown --watch",
-		"test:e2e": "playwright test"
+		"dev": "tsdown --watch"
 	},
 	"peerDependencies": {
 		"@playwright/test": "^1.40.0"

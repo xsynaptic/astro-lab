@@ -34,18 +34,6 @@ sendEvent('search-query', { query: 'tea', results: 3 });
 
 A payload is a flat object of booleans, numbers and strings (`EventValue`); an event without one is `undefined`. Attribute values are strings and their keys lowercase, since the tracker reads them with `getAttribute` and HTML lowercases attribute names. `setSendEventAttributes(element, name, data)` replaces them at runtime.
 
-Never put the attributes on an `<a>`: the tracker cancels a tracked link's click and assigns `location.href`, so `<ClientRouter />` never sees it. Call `sendEvent` from a click listener instead.
-
-## Back and Forward under `<ClientRouter />`
-
-The tracker learns the URL from `pushState` and `replaceState` only, so a router traversal records no pageview. Call this once from a `<script>`:
-
-```ts
-import { recordTraversalPageviews } from '@xsynaptic/analytics/umami';
-
-recordTraversalPageviews();
-```
-
 ## Playwright
 
 ```ts

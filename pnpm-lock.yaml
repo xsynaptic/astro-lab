@@ -749,15 +749,6 @@ importers:
 
   packages/word-count: {}
 
-  playground/analytics:
-    dependencies:
-      '@xsynaptic/analytics':
-        specifier: '*'
-        version: link:../../packages/analytics
-      astro:
-        specifier: ^7.5.3
-        version: 7.5.3(@types/node@24.19.5)(@typescript-eslint/types@8.77.0)(jiti@2.7.0)(yaml@2.9.1)
-
   playground/astro-font-devtools:
     dependencies:
       '@xsynaptic/astro-font-devtools':

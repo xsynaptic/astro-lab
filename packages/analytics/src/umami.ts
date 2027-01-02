@@ -47,18 +47,3 @@ export function createUmamiAttributes<Events extends EventMap<Events>>() {
 
 	return { sendEventAttributes, setSendEventAttributes };
 }
-
-export function recordTraversalPageviews() {
-	let isTraversing = false;
-
-	// The tracker learns the URL only from pushState and replaceState, which back and forward never call
-	document.addEventListener('astro:before-swap', (event) => {
-		isTraversing = 'navigationType' in event && event.navigationType === 'traverse';
-	});
-
-	document.addEventListener('astro:after-swap', () => {
-		if (!isTraversing) return;
-
-		history.replaceState(history.state, '', location.href);
-	});
-}
