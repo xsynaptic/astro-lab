@@ -1,5 +1,11 @@
 # @xsynaptic/remark-prose-rules
 
+## 0.3.5
+
+### Patch Changes
+
+- Update dependencies.
+
 ## 0.3.4
 
 ### Patch Changes
