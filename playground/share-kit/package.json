@@ -12,11 +12,11 @@
 	"dependencies": {
 		"@xsynaptic/astro-image-pipeline": "*",
 		"@xsynaptic/share-kit": "*",
-		"astro": "^7.5.3",
+		"astro": "^7.5.8",
 		"sharp": "^0.35.6"
 	},
 	"devDependencies": {
-		"@fontsource-variable/plus-jakarta-sans": "^5.3.1",
-		"takumi-js": "^2.23.2"
+		"@fontsource-variable/plus-jakarta-sans": "^6.0.2",
+		"takumi-js": "^2.26.3"
 	}
 }

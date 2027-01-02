@@ -52,6 +52,6 @@
 	},
 	"devDependencies": {
 		"@playwright/test": "^1.66.1",
-		"astro": "^7.5.3"
+		"astro": "^7.5.8"
 	}
 }

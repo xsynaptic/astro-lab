@@ -10,6 +10,6 @@
 	},
 	"dependencies": {
 		"@xsynaptic/astro-refresh": "*",
-		"astro": "^7.5.3"
+		"astro": "^7.5.8"
 	}
 }
